@@ -123,6 +123,8 @@ export function TopicPage({ topic, theme, onToggleTheme }: Props) {
     setDraft((d) => ({ ...d, errors: [] }))
   }
 
+  // Moves animate within the time between steps when playing, so fast runs simply jump.
+  const motionMs = Math.min(260, 600 / sim.speed)
   const bad = machine ? badSymbols(machine, inputArr) : []
   const frame = sim.cur
   const prev = sim.frames.length > 1 ? sim.frames.at(-2)!.config.pos : undefined
@@ -165,7 +167,13 @@ export function TopicPage({ topic, theme, onToggleTheme }: Props) {
         )}
         {machine && frame ? (
           <>
-            <StateDiagram machine={machine} current={frame.config.state} last={frame.via} />
+            <StateDiagram
+              machine={machine}
+              current={frame.config.state}
+              last={frame.via}
+              step={frame.config.step}
+              pulseMs={motionMs * 2}
+            />
             {tree && <CompTree tree={tree} path={treePath} onPick={pickBranch} />}
             <div className="mt-1 flex flex-wrap items-center justify-center gap-x-3.5 gap-y-2">
               <label className="flex items-center gap-2 text-sm text-muted-foreground">
@@ -208,9 +216,9 @@ export function TopicPage({ topic, theme, onToggleTheme }: Props) {
               {bad.length > 0 && <span className="text-bad"> · Not in Σ: {bad.join(' ')}</span>}
             </p>
             {asTracks && machine.tapes.length > 1 ? (
-              <TrackView machine={machine} config={frame.config} prev={prev} />
+              <TrackView machine={machine} config={frame.config} prev={prev} slideMs={motionMs} />
             ) : (
-              <Tapes machine={machine} config={frame.config} prev={prev} />
+              <Tapes machine={machine} config={frame.config} prev={prev} slideMs={motionMs} />
             )}
             <Status machine={machine} frame={frame} status={sim.status} detail={output} />
             <Controls sim={sim} maxSteps={maxSteps} setMaxSteps={setMaxSteps}>
