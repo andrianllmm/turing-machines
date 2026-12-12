@@ -15,6 +15,8 @@ export interface PresetTest {
   accepts?: (w: string) => boolean
   /** Expected tape contents after accepting; null means the machine must not accept. */
   output?: (w: string) => string | null
+  /** The final state the machine must halt in. */
+  state?: (w: string) => string
   /** Tape and track holding the output. */
   tape?: number
   track?: number

@@ -1,3 +1,4 @@
+import { COUNTER_PRESETS } from './counter'
 import { LBA_PRESETS } from './lba'
 import { MULTIHEAD_PRESETS } from './multihead'
 import { MULTITAPE_PRESETS } from './multitape'
@@ -19,4 +20,5 @@ export const ALL_PRESETS: Preset[] = [
   ...MULTITAPE_PRESETS,
   ...MULTIHEAD_PRESETS,
   ...NTM_PRESETS,
+  ...COUNTER_PRESETS,
 ]
