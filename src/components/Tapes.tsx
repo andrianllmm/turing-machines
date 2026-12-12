@@ -121,3 +121,58 @@ export function Tapes({ machine: m, config: c, prev }: Props) {
     </div>
   )
 }
+
+/**
+ * A k-tape machine drawn the way one tape simulates it: 2k tracks, two per tape. Track 2i holds
+ * tape i; track 2i + 1 marks where head i is with X.
+ */
+export function TrackView({ machine: m, config: c, prev }: Props) {
+  const [ref, width] = useWidth<HTMLDivElement>()
+  const labelW = width < 560 ? 0 : 76
+  let count = Math.max(5, Math.floor((width - labelW - 12) / CELL))
+  if (count % 2 === 0) count--
+  const from = c.pos[0] - (count - 1) / 2
+  const cells = Array.from({ length: count }, (_, k) => from + k)
+  const rows = m.tapes.flatMap((_, t) => [
+    { label: `Tape ${t + 1}`, tape: t, head: false },
+    { label: `Head ${t + 1}`, tape: t, head: true },
+  ])
+
+  return (
+    <div className="my-2 flex items-center gap-3" ref={ref} aria-label="Tapes as tracks">
+      {labelW > 0 && (
+        <div className="flex w-16 flex-none flex-col py-1.5 text-right text-[11px] leading-tight text-muted-foreground">
+          {rows.map((r) => (
+            <span key={r.label} className="flex min-h-8 items-center justify-end">
+              {r.label}
+            </span>
+          ))}
+        </div>
+      )}
+      <div className="flex flex-1 justify-center overflow-hidden border-y border-tape py-1.5">
+        {cells.map((p) => (
+          <div key={p} className="flex w-12 flex-none flex-col border-l border-tape last:border-r">
+            {rows.map((r) => {
+              const here = c.pos[r.tape] === p
+              const x = cellAt(m, c.tapes, r.tape, p)[0]
+              return (
+                <span
+                  key={r.label}
+                  className={cn(
+                    'grid min-h-8 place-items-center font-mono text-lg',
+                    r.head ? 'border-b border-tape' : 'border-b border-dashed',
+                    !r.head && x === m.blank && 'text-sm text-blank',
+                    !r.head && prev?.[r.tape] === p && 'bg-written',
+                    r.head && here && 'bg-head font-bold text-neutral-900',
+                  )}
+                >
+                  {r.head ? here ? 'X' : '' : <Sym s={x} />}
+                </span>
+              )
+            })}
+          </div>
+        ))}
+      </div>
+    </div>
+  )
+}
