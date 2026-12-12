@@ -143,9 +143,13 @@ export function TopicPage({ topic, theme, onToggleTheme }: Props) {
   const editorPanel = usePanelRef()
   const [editorCollapsed, setEditorCollapsed] = useState(false)
 
-  const topicPanel = topic.Panel && (
-    <topic.Panel onOpenMachine={(name, text) => select(docs.create(name, text))} />
-  )
+  // A topic's own tool (the counter program). It is not part of the machine view: on wide screens
+  // it sits below it. Opening a machine from it shows that machine above.
+  const openMachine = (name: string, text: string) => {
+    select(docs.create(name, text))
+    if (wide) window.scrollTo({ top: 0, behavior: 'smooth' })
+  }
+  const topicPanel = topic.Panel && <topic.Panel onOpenMachine={openMachine} />
   const simulator = (
     <>
       <h1 className="sr-only">
@@ -367,13 +371,15 @@ export function TopicPage({ topic, theme, onToggleTheme }: Props) {
                     <PanelRightClose />
                   </Button>
                 </div>
-                {topicPanel && <div className="mb-2 flex-none">{topicPanel}</div>}
                 {editor}
               </aside>
             </ResizablePanel>
           </ResizablePanelGroup>
         </div>
-        <div className="mx-auto max-w-6xl px-5 pb-16">{explanation}</div>
+        <div className="mx-auto max-w-6xl px-5 pb-16">
+          {topicPanel}
+          {explanation}
+        </div>
       </main>
     </>
   )
