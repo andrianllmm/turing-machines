@@ -201,4 +201,12 @@ describe('forAll', () => {
       'δ(qa, 1) = ([q1, 1], 1, R)',
     ])
   })
+
+  it('puts one string on each tape of a multitape machine', () => {
+    const m = load('model: multitape\ntapes: 2\nfinal: qf\nδ(q0, [1, 0]) = (qf, [1, 0], [S, S])')
+    const c = initial(m, ['1', '0'])
+    expect(c.tapes[0].get(0)).toEqual(['1'])
+    expect(c.tapes[1].get(0)).toEqual(['0'])
+    expect(run(m, ['1', '0']).halt).toBe('accept')
+  })
 })

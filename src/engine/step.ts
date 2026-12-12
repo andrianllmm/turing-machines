@@ -25,6 +25,11 @@ export function initial(m: Machine, input: string[]): Config {
   const tracks = m.tapes[0].tracks
   const lba = m.model === 'lba'
   const offset = lba ? 1 : 0
+  if (tracks === 1 && m.tapes.length > 1 && input.length > 1) {
+    // One string per tape.
+    input.slice(0, m.tapes.length).forEach((s, t) => [...s].forEach((x, i) => tapes[t].set(i, [x])))
+    return { state: m.start, tapes, pos: m.heads.map(() => 0), step: 0 }
+  }
   const len = Math.max(0, ...input.map((s) => [...s].length))
   for (let i = 0; i < len; i++) {
     const cell: Cell = Array.from({ length: tracks }, (_, t) => [...(input[t] ?? '')][i] ?? m.blank)

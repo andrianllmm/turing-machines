@@ -1,9 +1,13 @@
 import type { Machine } from '../engine/types'
 
-/** The input box holds one string, with tracks separated by "|" on a multitrack machine. */
+/**
+ * The input box holds one string. "|" separates tracks on a multitrack machine, and tapes on a
+ * multitape machine (otherwise all input goes on tape 1).
+ */
 export function splitInput(m: Machine, s: string): string[] {
   const clean = (x: string) => (x.trim() === 'ε' ? '' : x.trim())
-  return m.tapes[0].tracks > 1 ? s.split('|').map(clean) : [clean(s)]
+  const split = m.tapes[0].tracks > 1 || (m.tapes.length > 1 && s.includes('|'))
+  return split ? s.split('|').map(clean) : [clean(s)]
 }
 
 export function joinInput(input: string[]): string {
