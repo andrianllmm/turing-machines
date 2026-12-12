@@ -12,6 +12,7 @@ import { select } from 'd3-selection'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { edgeLabel } from '@/engine/format'
 import type { Action, Machine, Rule } from '@/engine/types'
+import { SvgMarkerText } from './Symbol'
 
 const PALETTE = [
   '#3b7dd8',
@@ -262,7 +263,7 @@ export function StateDiagram({ machine: m, current, last }: Props) {
                     dy={i === 0 ? 0 : lineH}
                     className={l.hot ? 'fill-head-ink font-bold' : undefined}
                   >
-                    {l.text}
+                    <SvgMarkerText text={l.text} />
                   </tspan>
                 ))}
               </text>
