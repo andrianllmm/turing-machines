@@ -201,7 +201,9 @@ export function StateDiagram({ machine: m, current, last }: Props) {
     select(el).selectAll<SVGGElement, unknown>('g[data-id]').call(behaviour)
   }, [nodes.length, m])
 
-  const pos = new Map(nodes.map((n) => [n.id, n]))
+  // Until the new layout above takes effect, draw nothing rather than the old machine's states.
+  const live = forMachine === m ? nodes : []
+  const pos = new Map(live.map((n) => [n.id, n]))
   const hasReverse = (e: Edge) =>
     edges.some((o) => o.from === e.to && o.to === e.from && o.from !== o.to)
   const isLast = (e: Edge) => !!last && last.rule.from === e.from && last.action.to === e.to
@@ -244,8 +246,9 @@ export function StateDiagram({ machine: m, current, last }: Props) {
           </defs>
 
           {edges.map((e) => {
-            const a = pos.get(e.from)!
-            const b = pos.get(e.to)!
+            const a = pos.get(e.from)
+            const b = pos.get(e.to)
+            if (!a || !b) return null
             const hot = isLast(e)
             const shown = e.labels.slice(0, e.labels.length > MAX_LINES ? MAX_LINES - 1 : MAX_LINES)
             const more = e.labels.length - shown.length
@@ -269,7 +272,8 @@ export function StateDiagram({ machine: m, current, last }: Props) {
               for (const o of edges) {
                 const other = o.from === e.from ? o.to : o.to === e.from ? o.from : null
                 if (!other || other === e.from) continue
-                const q = pos.get(other)!
+                const q = pos.get(other)
+                if (!q) continue
                 const l = Math.hypot(q.x! - a.x!, q.y! - a.y!) || 1
                 vx += (q.x! - a.x!) / l
                 vy += (q.y! - a.y!) / l
@@ -356,7 +360,7 @@ export function StateDiagram({ machine: m, current, last }: Props) {
             )
           })()}
 
-          {nodes.map((n) => {
+          {live.map((n) => {
             const cur = n.id === current
             return (
               <g
