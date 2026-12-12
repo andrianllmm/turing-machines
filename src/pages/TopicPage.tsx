@@ -160,6 +160,9 @@ export function TopicPage({ topic, theme, onToggleTheme }: Props) {
         <h1 className="sr-only">
           {topic.title}: {entry.name}
         </h1>
+        {topic.Panel && (
+          <topic.Panel onOpenMachine={(name, text) => select(docs.create(name, text))} />
+        )}
         {machine && frame ? (
           <>
             <StateDiagram machine={machine} current={frame.config.state} last={frame.via} />
@@ -200,6 +203,8 @@ export function TopicPage({ topic, theme, onToggleTheme }: Props) {
             <p id="input-hint" className="mt-1.5 mb-2.5 text-center text-sm text-muted-foreground">
               {preset ? preset.summary : machine.name}
               {machine.tapes[0].tracks > 1 && ' · separate tracks with |'}
+              {machine.tapes.length > 1 &&
+                ' · separate tapes with | (otherwise all input goes on tape 1)'}
               {bad.length > 0 && <span className="text-bad"> · Not in Σ: {bad.join(' ')}</span>}
             </p>
             {asTracks && machine.tapes.length > 1 ? (

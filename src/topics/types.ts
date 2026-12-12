@@ -11,6 +11,8 @@ export interface Topic {
   presets: Preset[]
   /** Starting text for "New machine". */
   blank: string
+  /** Shown above the simulator; can open a machine in it. */
+  Panel?: ComponentType<{ onOpenMachine: (name: string, text: string) => void }>
   /** Explanation shown below the editor. */
   Explain: ComponentType
 }
