@@ -77,13 +77,20 @@ function layout(m: Machine, edges: Edge[]): Node[] {
     x: i * 170,
     y: (i % 2) * 40 - 20,
   }))
-  const links = edges.filter((e) => e.from !== e.to).map((e) => ({ source: e.from, target: e.to }))
+  // Long labels need room: space states apart by the width of the widest label between them.
+  const links = edges
+    .filter((e) => e.from !== e.to)
+    .map((e) => ({
+      source: e.from,
+      target: e.to,
+      len: Math.max(170, 7.2 * Math.max(...e.labels.map((l) => l.text.length)) + 70),
+    }))
   const sim = forceSimulation(nodes)
     .force(
       'link',
-      forceLink<Node, { source: string; target: string }>(links)
+      forceLink<Node, { source: string; target: string; len: number }>(links)
         .id((n) => n.id)
-        .distance(170)
+        .distance((l) => l.len)
         .strength(0.4),
     )
     .force('charge', forceManyBody().strength(-900))
@@ -135,6 +142,17 @@ export function StateDiagram({ machine: m, current, last }: Props) {
     setView(bounds(n))
   }
   const svg = useRef<SVGSVGElement>(null)
+  const wrap = useRef<HTMLDivElement>(null)
+  const [width, setWidth] = useState(900)
+  useEffect(() => {
+    const el = wrap.current
+    if (!el) return
+    const ro = new ResizeObserver(([e]) => setWidth(e.contentRect.width))
+    ro.observe(el)
+    return () => ro.disconnect()
+  }, [])
+  // Keep labels readable: shrink to fit only down to 75%, then scroll sideways instead.
+  const scale = Math.max(0.75, Math.min(1.2, width / view.w, 440 / view.h))
 
   useEffect(() => {
     if (!svg.current) return
@@ -166,10 +184,12 @@ export function StateDiagram({ machine: m, current, last }: Props) {
   const isLast = (e: Edge) => !!last && last.rule.from === e.from && last.action.to === e.to
 
   return (
-    <div className="my-1.5 h-[clamp(260px,42vh,420px)]">
+    <div ref={wrap} className="my-1.5 overflow-x-auto">
       <svg
         ref={svg}
-        className="size-full overflow-visible select-none"
+        className="mx-auto block select-none"
+        width={view.w * scale}
+        height={view.h * scale}
         viewBox={`${view.x} ${view.y} ${view.w} ${view.h}`}
         role="img"
         aria-label={`State diagram with ${m.states.length} states; current state ${current}`}
@@ -228,7 +248,7 @@ export function StateDiagram({ machine: m, current, last }: Props) {
             const len = Math.hypot(dx, dy) || 1
             const ux = dx / len
             const uy = dy / len
-            const bend = hasReverse(e) ? 34 : 0
+            const bend = hasReverse(e) ? 48 : 0
             const nx = -uy
             const ny = ux
             const sx = a.x! + ux * a.r + nx * bend * 0.35
