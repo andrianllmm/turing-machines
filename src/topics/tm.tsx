@@ -1,3 +1,4 @@
+import { ordered } from '@/machines/problems'
 import { Tex } from '@/components/Tex'
 import { TM_PRESETS } from '@/machines/tm'
 import { MakeYourOwn, Note, Tips } from './common'
@@ -153,7 +154,7 @@ export const TM_TOPIC: Topic = {
   id: 'tm',
   title: 'Turing machine',
   summary: 'One tape, one head, moves L or R. Recognizers and binary arithmetic.',
-  presets: TM_PRESETS,
+  presets: ordered(TM_PRESETS),
   blank: BLANK,
   Explain,
 }
