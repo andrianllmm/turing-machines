@@ -11,6 +11,7 @@ const PAGES: { route: string; accept?: string; reject?: string }[] = [
   { route: 'lba', accept: 'aabbcc', reject: 'aabbc' },
   { route: 'semi-infinite', reject: '1011' },
   { route: 'storage', accept: '10101', reject: '0100' },
+  { route: 'subroutines', accept: '0110' },
 ]
 
 for (const p of PAGES) {
