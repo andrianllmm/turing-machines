@@ -16,6 +16,12 @@
       "rules": {
         "react/only-export-components": "off"
       }
+    },
+    {
+      "files": ["src/topics/**"],
+      "rules": {
+        "react/only-export-components": "off"
+      }
     }
   ]
 }
