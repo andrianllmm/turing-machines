@@ -16,6 +16,7 @@ const PAGES: { route: string; accept?: string; reject?: string }[] = [
   { route: 'multitape', accept: '111+1=' },
   { route: 'multihead', accept: '10101', reject: '0100' },
   { route: 'ntm', accept: '0110' },
+  { route: 'counter', accept: '111' },
 ]
 
 for (const p of PAGES) {
@@ -39,3 +40,15 @@ for (const p of PAGES) {
       })
   })
 }
+
+test('counter program runs to HALT and agrees with its Turing machine', async ({ page }) => {
+  await page.goto('./#/counter')
+  await page.getByRole('button', { name: 'Multiply' }).click()
+  await page.getByRole('button', { name: 'Run to HALT' }).click()
+  const regs = page.getByLabel('Registers', { exact: true })
+  await expect(regs).toContainText('r3 12')
+  await expect(page.getByText(/halts after \d+ moves with r1 = 3, r2 = 0, r3 = 12/)).toBeVisible()
+  await page.getByRole('button', { name: 'Open as a Turing machine' }).click()
+  await toEnd(page)
+  await expect(page.getByRole('status')).toContainText('Accepted')
+})
