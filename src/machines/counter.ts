@@ -37,6 +37,7 @@ const pair = { alphabet: ['0', '1', '|'], maxLen: 7, toInput: twoInput }
 export const COUNTER_PRESETS: Preset[] = [
   {
     id: 'counter-inc',
+    problem: 'increment',
     title: 'INC(r)',
     summary: 'r ← r + 1, with r in binary on the tape',
     text: machine(
@@ -52,6 +53,7 @@ export const COUNTER_PRESETS: Preset[] = [
   },
   {
     id: 'counter-dec',
+    problem: 'decrement',
     title: 'DEC(r)',
     summary: 'r ← r − 1, and 0 stays 0',
     text: machine(
@@ -67,6 +69,7 @@ export const COUNTER_PRESETS: Preset[] = [
   },
   {
     id: 'counter-clr',
+    problem: 'clear',
     title: 'CLR(r)',
     summary: 'r ← 0: erase the tape',
     text: machine(
@@ -81,6 +84,7 @@ export const COUNTER_PRESETS: Preset[] = [
   },
   {
     id: 'counter-cpy',
+    problem: 'copy',
     title: 'CPY(r1, r2)',
     summary: 'r1 ← r2, on two tapes',
     text: machine(
@@ -95,6 +99,7 @@ export const COUNTER_PRESETS: Preset[] = [
   },
   {
     id: 'counter-jz',
+    problem: 'jump-zero',
     title: 'JZ(r, z)',
     summary: 'Jump (qj) if r = 0, else go on to the next instruction (qn)',
     text: machine(
@@ -109,6 +114,7 @@ export const COUNTER_PRESETS: Preset[] = [
   },
   {
     id: 'counter-je',
+    problem: 'jump-equal',
     title: 'JE(r1, r2, z)',
     summary: 'Jump (qj) if r1 = r2, else go on to the next instruction (qn)',
     text: machine(

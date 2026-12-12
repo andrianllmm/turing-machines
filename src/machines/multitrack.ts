@@ -26,6 +26,7 @@ function adder(): string {
 export const MULTITRACK_PRESETS: Preset[] = [
   {
     id: 'mt-add',
+    problem: 'addition',
     title: 'n-bit addition',
     summary: 'Adds track 1 and track 2 into track 3 (equal widths)',
     text: `name: n-bit addition
@@ -59,6 +60,7 @@ ${adder()}
   },
   {
     id: 'mt-equal',
+    problem: 'equal-tracks',
     title: 'Equal tracks',
     summary: 'Accepts when track 1 and track 2 hold the same string',
     text: `name: Equal tracks

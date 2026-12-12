@@ -8,6 +8,7 @@ const toBin = (n: bigint, width: number) => n.toString(2).padStart(width, '0')
 export const SUBROUTINE_PRESETS: Preset[] = [
   {
     id: 'sub-twos-complement',
+    problem: 'twos-complement',
     title: '2s complement',
     summary: 'Negates a fixed-width binary number: 1s complement, then increment',
     text: `name: 2s complement
@@ -47,6 +48,7 @@ ${forAll(b, 'δ(qf_inc, b) = (qf, b, S)')}
   },
   {
     id: 'sub-add-two',
+    problem: 'add-two',
     title: 'Add 2',
     summary: 'Adds 2 by calling increment twice; the state remembers where to return',
     text: `name: Add 2

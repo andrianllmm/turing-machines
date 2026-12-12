@@ -6,6 +6,7 @@ const shifted = (w: string) => '0' + w.slice(0, -1)
 export const SEMI_PRESETS: Preset[] = [
   {
     id: 'semi-shift-right',
+    problem: 'shift-right',
     title: 'Shift right (falls off)',
     summary: 'The two-way shift right, run on a one-sided tape: its first move falls off the end',
     text: `name: Shift right (falls off)
@@ -35,6 +36,7 @@ final: qf
   },
   {
     id: 'semi-shift-right-v2',
+    problem: 'shift-right',
     title: 'Shift right (one pass)',
     summary: 'Prepends 0 and drops the rightmost bit, never moving left of the first cell',
     text: `name: Shift right (one pass)
@@ -59,6 +61,7 @@ final: qf
   },
   {
     id: 'semi-increment',
+    problem: 'increment',
     title: 'Increment (one-sided)',
     summary: 'Adds 1 to a binary number without ever moving left of the first cell',
     text: `name: Increment (one-sided)

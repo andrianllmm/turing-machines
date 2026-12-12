@@ -19,6 +19,7 @@ final: qf
 export const MULTIHEAD_PRESETS: Preset[] = [
   {
     id: 'heads-palindrome',
+    problem: 'palindrome',
     title: 'Palindromes',
     summary: 'Accepts palindromes over {0, 1}: one head reads forwards, the other backwards',
     text: `${header('Palindromes', '0110')}
@@ -39,6 +40,7 @@ ${r('q1', ['B', 'B'], 'qf', ['B', 'B'], ['S', 'S'])}
   },
   {
     id: 'heads-0n1n',
+    problem: '0n1n',
     title: '0ⁿ1ⁿ',
     summary: 'Accepts 0ⁿ1ⁿ, n > 0: head 2 starts at the first 1, then both move in step',
     text: `${header('0ⁿ1ⁿ', '0011')}

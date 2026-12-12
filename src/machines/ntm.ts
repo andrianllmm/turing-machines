@@ -11,6 +11,7 @@ const bits = ['0', '1']
 export const NTM_PRESETS: Preset[] = [
   {
     id: 'ntm-twos-complement',
+    problem: 'twos-complement',
     title: '2s complement (guess the last 1)',
     summary: 'Negates a fixed-width binary number in one pass by guessing where the rightmost 1 is',
     text: `name: 2s complement (guess the last 1)
@@ -48,6 +49,7 @@ final: qf
   },
   {
     id: 'ntm-contains',
+    problem: 'contains-101',
     title: 'Contains 101',
     summary: 'Accepts strings containing 101: guess where it starts',
     text: `name: Contains 101
@@ -73,6 +75,7 @@ final: qf
   },
   {
     id: 'ntm-ww',
+    problem: 'ww',
     title: 'ww (guess the middle)',
     summary: 'Accepts ww, w ∈ {0, 1}*: guess where the second copy starts, then check',
     text: `name: ww (guess the middle)

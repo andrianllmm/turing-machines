@@ -4,6 +4,7 @@ import type { Preset } from './types'
 export const LBA_PRESETS: Preset[] = [
   {
     id: 'lba-anbncn',
+    problem: 'anbncn',
     title: 'aⁿbⁿcⁿ',
     summary: 'Accepts aⁿbⁿcⁿ, n > 0, without leaving the input',
     text: anbncn('M_R', 'lba'),
@@ -17,6 +18,7 @@ export const LBA_PRESETS: Preset[] = [
   },
   {
     id: 'lba-010',
+    problem: '0n1n0n',
     title: '0ⁿ1ⁿ0ⁿ',
     summary: 'Accepts 0ⁿ1ⁿ0ⁿ, n > 0, without leaving the input',
     text: zeroOneZero('M_R', 'lba'),
@@ -29,6 +31,7 @@ export const LBA_PRESETS: Preset[] = [
   },
   {
     id: 'lba-wcw',
+    problem: 'wcw',
     title: 'wcw',
     summary: 'Accepts wcw, w ∈ {0, 1}*: the same string on both sides of c',
     text: `name: wcw

@@ -8,6 +8,7 @@ const ax = { a: bits, x: bits }
 export const STORAGE_PRESETS: Preset[] = [
   {
     id: 'storage-palindrome',
+    problem: 'palindrome',
     title: 'Palindromes',
     summary: 'Accepts palindromes over {0, 1}, ε included',
     text: `name: Palindromes
@@ -41,6 +42,7 @@ ${forAll({ x: bits }, 'δ(q3, x) = (q3, x, L)')}
   },
   {
     id: 'storage-first-unique',
+    problem: 'first-unique',
     title: 'First symbol never repeats',
     summary: 'Accepts strings whose first symbol appears nowhere else (01*, 10*)',
     text: `name: First symbol never repeats
