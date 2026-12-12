@@ -43,18 +43,22 @@ function radius(id: string) {
   return Math.max(24, id.length * 4.6 + 10)
 }
 
-/** Colour states by subroutine when there are any, otherwise one colour each. */
+/**
+ * Colour states by subroutine when there are any. Otherwise states that differ only in what they
+ * store ([q1, 0] and [q1, 1]) share a colour, and every other state gets its own.
+ */
 function colors(m: Machine): Map<string, string> {
   const groups = [...new Set(m.states.map((q) => q.group).filter(Boolean))] as string[]
+  const bases = [...new Set(m.states.map((q) => q.base ?? q.id))]
   const out = new Map<string, string>()
-  m.states.forEach((q, i) => {
+  for (const q of m.states) {
     const c = groups.length
       ? q.group
         ? PALETTE[(groups.indexOf(q.group) + 1) % PALETTE.length]
         : PALETTE[0]
-      : PALETTE[i % PALETTE.length]
+      : PALETTE[bases.indexOf(q.base ?? q.id) % PALETTE.length]
     out.set(q.id, c)
-  })
+  }
   return out
 }
 
