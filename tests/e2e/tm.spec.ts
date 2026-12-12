@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test'
 
 test.beforeEach(async ({ page }) => {
-  await page.goto('./#/tm')
+  await page.goto('./#/tm?doc=tm-anbncn')
 })
 
 test('overview links to the Turing machine page', async ({ page }) => {
@@ -69,4 +69,12 @@ test('the editor panel collapses and comes back on wide screens', async ({ page,
   await expect(editor).toBeHidden()
   await page.getByRole('button', { name: 'Editor', exact: true }).click()
   await expect(editor).toBeVisible()
+})
+
+test('links to the same problem on another page', async ({ page }) => {
+  await page.goto('./#/tm?doc=tm-palindrome')
+  const nav = page.getByRole('navigation', { name: 'Same problem elsewhere' })
+  await nav.getByRole('link', { name: /Multihead/ }).click()
+  await expect(page).toHaveURL(/#\/multihead\?doc=heads-palindrome/)
+  await expect(page.getByText(/Accepts palindromes/).first()).toBeVisible()
 })
