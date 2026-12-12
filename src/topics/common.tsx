@@ -13,31 +13,21 @@ export function MakeYourOwn({
   return (
     <section>
       <h2>Make your own</h2>
-      <p>
-        Pick <i>Edit → New machine</i>, or change any example and press <b>Load machine</b> (
-        <kbd>Ctrl</kbd> <kbd>S</kbd>). Your changes are saved in this browser. <i>Revert</i> undoes
-        edits you have not loaded yet.
-      </p>
-      <p>A description is a few settings followed by one rule per line:</p>
       <pre>{header + '\n\n' + rules}</pre>
       <ul>
         <li>
-          <code>start</code> defaults to the first rule&apos;s state. <code>final</code> is required
-          (one or more states).
+          <i>Edit → New machine</i>, or edit an example and press <b>Load machine</b> (
+          <kbd>Ctrl</kbd> <kbd>S</kbd>). Saved in this browser.
         </li>
         <li>
-          <code>sigma</code> lists the input symbols; <code>blank</code> defaults to <code>B</code>.
+          <code>final</code> is required. <code>start</code> defaults to the first rule&apos;s
+          state, <code>blank</code> to <code>B</code>.
         </li>
         <li>
-          <code>input</code> is the input loaded when you open the machine. Write <code>ε</code> for
-          the empty string.
+          <code>input</code>: the starting input (<code>ε</code> for empty). <code>//</code> starts
+          a comment.
         </li>
-        <li>
-          Anything after <code>//</code> is a comment. A comment on a rule&apos;s line is its note.
-        </li>
-        <li>
-          Only write the rules you need. A missing rule means the machine halts there and rejects.
-        </li>
+        <li>No rule means halt and reject.</li>
         {notes}
       </ul>
     </section>
@@ -77,17 +67,12 @@ export function Tips() {
         </tbody>
       </table>
       <ul>
-        <li>Drag a state to pin it in place; double-click it to let it go.</li>
+        <li>Drag a state to pin it; double-click to release.</li>
         <li>
-          The highlighted line in the editor is the rule that just fired. The shaded cell on the
-          tape is the one it wrote.
+          <kbd>Ctrl</kbd>/<kbd>⌘</kbd> + scroll zooms the diagram and the tree; drag to move.
         </li>
         <li>
-          Machines may never halt, so <i>Max steps</i> stops a run. Raise it for long inputs.
-        </li>
-        <li>
-          <i>Edit → Copy link</i> puts the whole machine in a link you can send. <i>Export</i> saves
-          it as a file; <i>Import</i> opens one.
+          <i>Edit → Copy link</i> shares the machine; <i>Export</i> / <i>Import</i> use files.
         </li>
       </ul>
     </section>

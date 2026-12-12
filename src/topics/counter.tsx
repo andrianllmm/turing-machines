@@ -2,7 +2,7 @@ import { ordered } from '@/machines/problems'
 import { CounterPanel, type CounterExample } from '@/components/CounterPanel'
 import { Tex } from '@/components/Tex'
 import { COUNTER_PRESETS } from '@/machines/counter'
-import { DefTable, Note, Tips } from './common'
+import { DefTable, Tips } from './common'
 import type { Topic } from './types'
 
 const EXAMPLES: CounterExample[] = [
@@ -59,39 +59,6 @@ function Explain() {
   return (
     <>
       <section>
-        <h2>What&apos;s going on?</h2>
-        <p>
-          A <b>counter machine</b> has registers <Tex>{'r_1, r_2, \\dots'}</Tex>, each holding a
-          natural number, a program of numbered instructions, and an <b>instruction counter</b> (IC)
-          that says which instruction runs next. It starts at 1 and halts at HALT or past the last
-          instruction.
-        </p>
-        <p>
-          The <b>counter program</b> panel below the machine runs a program one instruction at a
-          time. The machine view above shows each instruction as a small Turing machine you can step
-          through: a counter machine is a multitape TM in disguise, with one tape per register.
-        </p>
-        <ul>
-          <li>
-            A register is in binary, most significant bit first, with <b>no leading zeros</b>: 0 is
-            a blank tape. Between instructions the head rests on the first bit.
-          </li>
-          <li>
-            The IC lives in the state: instruction 3 runs in states named <code>q0_inc3</code>,{' '}
-            <code>q1_inc3</code>, …, and its last move enters instruction 4&apos;s first state, or
-            the jump target&apos;s.
-          </li>
-          <li>
-            Open as a Turing machine turns the whole program into one multitape machine and opens it
-            in the machine view above, where it runs to the same registers.
-          </li>
-        </ul>
-        <Note>
-          With no leading zeros, JZ needs one look (a blank tape is 0), and CPY and JE work for
-          registers of any length. DEC of 0 leaves 0.
-        </Note>
-      </section>
-      <section>
         <h2>Definition</h2>
         <DefTable
           rows={[
@@ -106,24 +73,57 @@ function Explain() {
         />
         <h3>Facts</h3>
         <ul>
+          <li>Same power as Turing machines.</li>
           <li>
-            Counter machines and Turing machines compute the same functions: each instruction is a
-            TM subroutine, and a TM can in turn be simulated by a counter machine.
-          </li>
-          <li>
-            The instruction set is more than needed. Copy builds CPY from INC, DEC, JZ and JE, and{' '}
             <code>JE(r, r, z)</code> is an unconditional jump.
           </li>
         </ul>
       </section>
       <section>
+        <h2>How it works</h2>
+        <ul>
+          <li>
+            Registers <Tex>{'r_1, r_2, \\dots'}</Tex> hold natural numbers; a program of numbered
+            instructions runs on them.
+          </li>
+          <li>
+            The <b>instruction counter</b> (IC) picks the next instruction: starts at 1, halts at
+            HALT.
+          </li>
+          <li>
+            <b>Counter program</b> (below the machine): run a program instruction by instruction.
+          </li>
+          <li>
+            <b>Machine view</b>: each instruction as a small TM, one tape per register.
+          </li>
+          <li>
+            <i>Open as a Turing machine</i> compiles the whole program into one multitape TM.
+          </li>
+        </ul>
+        <h3>On the tapes</h3>
+        <ul>
+          <li>Binary, no leading zeros: 0 is a blank tape.</li>
+          <li>
+            The IC lives in the state: instruction 3 runs in <code>q0_inc3</code>,{' '}
+            <code>q1_inc3</code>, …
+          </li>
+          <li>DEC of 0 leaves 0.</li>
+        </ul>
+      </section>
+      <section>
         <h2>Make your own</h2>
-        <p>
-          Write a program in the panel: one instruction per line, such as <code>INC(r1)</code>,{' '}
-          <code>CPY(r1, r2)</code>, <code>JZ(r1, 5)</code> or <code>JE(r1, r2, 7)</code>. A line may
-          start with its number (<code>3: DEC(r2)</code>); <code>//</code> starts a comment. Set the
-          starting registers as a list such as <code>3, 4</code>.
-        </p>
+        <ul>
+          <li>
+            One instruction per line: <code>INC(r1)</code>, <code>CPY(r1, r2)</code>,{' '}
+            <code>JZ(r1, 5)</code>, <code>JE(r1, r2, 7)</code>.
+          </li>
+          <li>
+            Optional line numbers (<code>3: DEC(r2)</code>); <code>//</code> starts a comment.
+          </li>
+          <li>
+            Starting registers: a list such as <code>3, 4</code>.
+          </li>
+        </ul>
       </section>
       <Tips />
     </>
