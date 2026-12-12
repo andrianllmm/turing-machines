@@ -12,6 +12,9 @@ interface Props {
   /** Nodes on the branch being shown, root first. */
   path: number[]
   onPick: (id: number) => void
+  /** Fill the parent box, scaling the tree to fit instead of scrolling. */
+  fill?: boolean
+  className?: string
 }
 
 /** Tidy top-down layout: leaves left to right, a parent centred over its children. */
@@ -30,7 +33,7 @@ function layout(tree: Tree) {
 }
 
 /** The computation tree of a nondeterministic machine, searched breadth-first. */
-export function CompTree({ tree, path, onPick }: Props) {
+export function CompTree({ tree, path, onPick, fill = false, className }: Props) {
   const { x, width, depth } = useMemo(() => layout(tree), [tree])
   const onPath = new Set(path)
   const w = Math.max(1, width) * DX + 40
@@ -40,7 +43,14 @@ export function CompTree({ tree, path, onPick }: Props) {
   const open = leaves.filter((n) => !n.halt).length
 
   return (
-    <section className="my-3 rounded-xl border bg-card p-3" aria-label="Computation tree">
+    <section
+      className={cn(
+        'rounded-xl border bg-card p-3',
+        fill ? 'flex min-h-0 flex-col' : 'my-3',
+        className,
+      )}
+      aria-label="Computation tree"
+    >
       <div className="mb-2 flex flex-wrap items-baseline justify-between gap-2 text-sm">
         <h2 className="font-medium">Computation tree</h2>
         <p className="text-muted-foreground">
@@ -57,8 +67,15 @@ export function CompTree({ tree, path, onPick }: Props) {
           {!tree.complete && open > 0 && acc !== null && ' (search stopped at its limit)'}
         </p>
       </div>
-      <div className="max-h-80 overflow-auto">
-        <svg width={w} height={h} className="mx-auto block select-none" role="tree">
+      <div className={fill ? 'min-h-0 flex-1' : 'max-h-80 overflow-auto'}>
+        <svg
+          width={fill ? '100%' : w}
+          height={fill ? '100%' : h}
+          viewBox={fill ? `0 0 ${w} ${h}` : undefined}
+          preserveAspectRatio="xMidYMin meet"
+          className="mx-auto block select-none"
+          role="tree"
+        >
           <g transform={`translate(20 ${R + 12})`}>
             {tree.nodes.map((n) =>
               n.parent === null ? null : (
