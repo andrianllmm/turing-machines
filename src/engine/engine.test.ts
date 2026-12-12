@@ -147,6 +147,13 @@ describe('step and run', () => {
     expect(r.children[0].conflict).toBe(true)
     expect(r.children[0].config!.tapes[0].get(0)).toEqual(['Y'])
   })
+
+  it('does not flag two heads writing the same symbol to one cell', () => {
+    const m = load('model: multihead\nheads: 2\nfinal: qf\nδ(q0, [0, 0]) = (qf, [X, X], [S, S])')
+    const r = step(m, initial(m, ['0']))
+    if ('halt' in r) throw new Error('expected a move')
+    expect(r.children[0].conflict).toBeUndefined()
+  })
 })
 
 describe('nondeterminism', () => {
