@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { cellAt } from '@/engine/step'
 import type { Config, Machine } from '@/engine/types'
 import { cn } from '@/lib/utils'
@@ -24,10 +24,55 @@ interface Props {
   config: Config
   /** Head positions before the last move, to mark the cells just written. */
   prev?: number[]
+  /** How long the tape takes to slide under the head, in ms; 0 jumps. */
+  slideMs?: number
+}
+
+const reducedMotion = () =>
+  typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches
+
+/**
+ * A row of cells centred on `center`. When the centre moves by a cell or two, the row slides
+ * there instead of jumping, so the tape seems to move under a fixed head.
+ */
+function SlideRow({
+  center,
+  ms,
+  className,
+  head,
+  children,
+}: {
+  center: number
+  ms: number
+  className?: string
+  /** Drawn over the centre cell; it stays put while the cells slide. */
+  head?: ReactNode
+  children: ReactNode
+}) {
+  const row = useRef<HTMLDivElement>(null)
+  const last = useRef(center)
+  useLayoutEffect(() => {
+    const dx = center - last.current
+    last.current = center
+    const el = row.current
+    if (!el || !dx || Math.abs(dx) > 2 || ms < 30 || reducedMotion()) return
+    el.animate([{ transform: `translateX(${dx * CELL}px)` }, { transform: 'none' }], {
+      duration: ms,
+      easing: 'cubic-bezier(.3,.7,.4,1)',
+    })
+  }, [center, ms])
+  return (
+    <div className={cn('relative flex flex-1 justify-center overflow-hidden', className)}>
+      <div ref={row} className="flex flex-none">
+        {children}
+      </div>
+      {head}
+    </div>
+  )
 }
 
 /** One strip per tape. Tracks stack inside a strip; several heads can share one strip. */
-export function Tapes({ machine: m, config: c, prev }: Props) {
+export function Tapes({ machine: m, config: c, prev, slideMs = 0 }: Props) {
   const [ref, width] = useWidth<HTMLDivElement>()
   const labelW = width < 560 ? 0 : 76
   let count = Math.max(5, Math.floor((width - labelW - 12) / CELL))
@@ -41,9 +86,10 @@ export function Tapes({ machine: m, config: c, prev }: Props) {
       {m.tapes.map((tape, t) => {
         const heads = m.heads.map((h, i) => (h.tape === t ? i : -1)).filter((i) => i >= 0)
         const center = c.pos[heads[0]]
-        const from = center - half
+        // One spare cell each side, clipped, so a slide never shows an empty edge.
+        const from = center - half - 1
         const written = new Set(prev ? heads.map((i) => prev[i]) : [])
-        const cells = Array.from({ length: count }, (_, k) => from + k)
+        const cells = Array.from({ length: count + 2 }, (_, k) => from + k)
         return (
           <div className="flex items-center gap-3" key={t}>
             {labelW > 0 && (
@@ -60,11 +106,19 @@ export function Tapes({ machine: m, config: c, prev }: Props) {
                 )}
               </div>
             )}
-            <div
-              className={cn(
-                'flex flex-1 justify-center overflow-hidden border-y border-tape py-1.5',
-                multiHead && 'pt-7',
-              )}
+            <SlideRow
+              center={center}
+              ms={slideMs}
+              className={cn('border-y border-tape py-1.5', multiHead && 'pt-7')}
+              head={
+                <div
+                  aria-hidden
+                  className={cn(
+                    'pointer-events-none absolute bottom-1.5 left-1/2 z-10 w-12 -translate-x-1/2 outline-3 outline-offset-2 outline-head',
+                    multiHead ? 'top-7' : 'top-1.5',
+                  )}
+                />
+              }
             >
               {cells.map((p) => {
                 const outside =
@@ -77,7 +131,9 @@ export function Tapes({ machine: m, config: c, prev }: Props) {
                   outside &&
                     'bg-[repeating-linear-gradient(-45deg,transparent_0_6px,color-mix(in_srgb,var(--tape)_35%,transparent)_6px_7px)]',
                   tape.bounds === 'semi' && p === 0 && 'border-l-4 border-l-foreground',
-                  here.length > 0 && 'z-10 outline-3 outline-offset-2 outline-head',
+                  // The first head's box is drawn by the row; mark other heads on their cells.
+                  here.some((i) => i !== heads[0]) &&
+                    'z-10 outline-3 outline-offset-2 outline-head',
                   written.has(p) && 'bg-written',
                 )
                 return (
@@ -119,7 +175,7 @@ export function Tapes({ machine: m, config: c, prev }: Props) {
                   </div>
                 )
               })}
-            </div>
+            </SlideRow>
           </div>
         )
       })}
@@ -131,13 +187,13 @@ export function Tapes({ machine: m, config: c, prev }: Props) {
  * A k-tape machine drawn the way one tape simulates it: 2k tracks, two per tape. Track 2i holds
  * tape i; track 2i + 1 marks where head i is with X.
  */
-export function TrackView({ machine: m, config: c, prev }: Props) {
+export function TrackView({ machine: m, config: c, prev, slideMs = 0 }: Props) {
   const [ref, width] = useWidth<HTMLDivElement>()
   const labelW = width < 560 ? 0 : 76
   let count = Math.max(5, Math.floor((width - labelW - 12) / CELL))
   if (count % 2 === 0) count--
-  const from = c.pos[0] - (count - 1) / 2
-  const cells = Array.from({ length: count }, (_, k) => from + k)
+  const from = c.pos[0] - (count - 1) / 2 - 1
+  const cells = Array.from({ length: count + 2 }, (_, k) => from + k)
   const rows = m.tapes.flatMap((_, t) => [
     { label: `Tape ${t + 1}`, tape: t, head: false },
     { label: `Head ${t + 1}`, tape: t, head: true },
@@ -154,7 +210,7 @@ export function TrackView({ machine: m, config: c, prev }: Props) {
           ))}
         </div>
       )}
-      <div className="flex flex-1 justify-center overflow-hidden border-y border-tape py-1.5">
+      <SlideRow center={c.pos[0]} ms={slideMs} className="border-y border-tape py-1.5">
         {cells.map((p) => (
           <div key={p} className="flex w-12 flex-none flex-col border-l border-tape last:border-r">
             {rows.map((r) => {
@@ -177,7 +233,7 @@ export function TrackView({ machine: m, config: c, prev }: Props) {
             })}
           </div>
         ))}
-      </div>
+      </SlideRow>
     </div>
   )
 }
