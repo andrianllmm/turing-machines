@@ -1,7 +1,7 @@
 import type { Preset } from './types'
 
 const bits = ['0', '1']
-const toBin = (n: bigint, width = 1) => n.toString(2).padStart(width, '0')
+export const toBin = (n: bigint, width = 1) => n.toString(2).padStart(width, '0')
 
 /** Shared by the TM and LBA versions: mark one a, one b, one c per round. */
 export function anbncn(end: 'B' | 'M_R', model: 'tm' | 'lba'): string {
@@ -118,8 +118,73 @@ export const wcwTest = (w: string) => {
   return parts.length === 2 && parts[0] === parts[1]
 }
 
-const count = (w: string, c: string) => [...w].filter((x) => x === c).length
-const isPalindrome = (w: string) => w === [...w].reverse().join('')
+export const count = (w: string, c: string) => [...w].filter((x) => x === c).length
+export const isPalindrome = (w: string) => w === [...w].reverse().join('')
+export const zeroOneTest = (w: string) => /^0+1+$/.test(w) && count(w, '0') === count(w, '1')
+
+type Model = 'tm' | 'lba' | 'semi-infinite' | 'ntm'
+/** The header line for a model; the NTM page runs the rules as a nondeterministic machine. */
+const modelLine = (m: Model) => (m === 'ntm' ? 'nondeterministic: true' : `model: ${m}`)
+
+/** Shared by several pages: cross off one 0 and one 1 per round. */
+export function zeroOne(end: 'B' | 'M_R', model: Model): string {
+  return `name: 0ⁿ1ⁿ
+model: ${model}
+sigma: 0 1
+input: 0011
+start: q0
+final: qf
+
+// q0: mark the leftmost 0 as X
+δ(q0, 0) = (q1, X, R)
+// q1: find the leftmost 1, mark it Y
+δ(q1, 0) = (q1, 0, R)
+δ(q1, Y) = (q1, Y, R)
+δ(q1, 1) = (q2, Y, L)
+// q2: walk back to the last X
+δ(q2, Y) = (q2, Y, L)
+δ(q2, 0) = (q2, 0, L)
+δ(q2, X) = (q0, X, R)
+// No 0 left: q3 checks that only Ys remain
+δ(q0, Y) = (q3, Y, R)
+δ(q3, Y) = (q3, Y, R)
+δ(q3, ${end}) = (qf, ${end}, L)
+`.replace('model: ' + model, modelLine(model))
+}
+
+/** Shared by several pages: match and blank the two ends. Inside an LBA the right end is M_R. */
+export function palindrome(end: 'B' | 'M_R', model: Model): string {
+  return `name: Palindromes
+model: ${model}
+sigma: 0 1
+input: 0110
+start: q0
+final: qf
+
+// q0: blank the leftmost symbol; q1 remembers a 0, q2 a 1
+δ(q0, 0) = (q1, B, R)
+δ(q0, 1) = (q2, B, R)
+// Nothing left: every symbol was matched
+δ(q0, B) = (qf, B, R)${end === 'B' ? '' : `\nδ(q0, ${end}) = (qf, ${end}, L)`}
+// q1, q2: walk to the right end
+δ(q1, 0) = (q1, 0, R)
+δ(q1, 1) = (q1, 1, R)
+δ(q1, B) = (q3, B, L)${end === 'B' ? '' : `\nδ(q1, ${end}) = (q3, ${end}, L)`}
+δ(q2, 0) = (q2, 0, R)
+δ(q2, 1) = (q2, 1, R)
+δ(q2, B) = (q4, B, L)${end === 'B' ? '' : `\nδ(q2, ${end}) = (q4, ${end}, L)`}
+// q3, q4: the rightmost symbol must match; blank it
+δ(q3, 0) = (q5, B, L)
+δ(q4, 1) = (q5, B, L)
+// Already blank: the blanked symbol was the middle of an odd palindrome
+δ(q3, B) = (qf, B, R)
+δ(q4, B) = (qf, B, R)
+// q5: walk back to the left end, next round
+δ(q5, 0) = (q5, 0, L)
+δ(q5, 1) = (q5, 1, L)
+δ(q5, B) = (q0, B, R)
+`.replace('model: ' + model, modelLine(model))
+}
 
 export const TM_PRESETS: Preset[] = [
   {
@@ -381,27 +446,7 @@ final: qf
     problem: '0n1n',
     title: '0ⁿ1ⁿ',
     summary: 'Accepts 0ⁿ1ⁿ, n > 0: cross off one 0 and one 1 per round',
-    text: `name: 0ⁿ1ⁿ
-sigma: 0 1
-input: 0011
-start: q0
-final: qf
-
-// q0: mark the leftmost 0 as X
-δ(q0, 0) = (q1, X, R)
-// q1: find the leftmost 1, mark it Y
-δ(q1, 0) = (q1, 0, R)
-δ(q1, Y) = (q1, Y, R)
-δ(q1, 1) = (q2, Y, L)
-// q2: walk back to the last X
-δ(q2, Y) = (q2, Y, L)
-δ(q2, 0) = (q2, 0, L)
-δ(q2, X) = (q0, X, R)
-// No 0 left: q3 checks that only Ys remain
-δ(q0, Y) = (q3, Y, R)
-δ(q3, Y) = (q3, Y, R)
-δ(q3, B) = (qf, B, L)
-`,
+    text: zeroOne('B', 'tm'),
     samples: [
       { input: '01', expect: 'accept' },
       { input: '000111', expect: 'accept' },
@@ -540,35 +585,7 @@ final: qf
     problem: 'palindrome',
     title: 'Palindromes',
     summary: 'Accepts palindromes over {0, 1}, ε included: match and blank the two ends',
-    text: `name: Palindromes
-sigma: 0 1
-input: 0110
-start: q0
-final: qf
-
-// q0: blank the leftmost symbol; q1 remembers a 0, q2 a 1
-δ(q0, 0) = (q1, B, R)
-δ(q0, 1) = (q2, B, R)
-// Nothing left: every symbol was matched
-δ(q0, B) = (qf, B, R)
-// q1, q2: walk to the right end
-δ(q1, 0) = (q1, 0, R)
-δ(q1, 1) = (q1, 1, R)
-δ(q1, B) = (q3, B, L)
-δ(q2, 0) = (q2, 0, R)
-δ(q2, 1) = (q2, 1, R)
-δ(q2, B) = (q4, B, L)
-// q3, q4: the rightmost symbol must match; blank it
-δ(q3, 0) = (q5, B, L)
-δ(q4, 1) = (q5, B, L)
-// Already blank: the blanked symbol was the middle of an odd palindrome
-δ(q3, B) = (qf, B, R)
-δ(q4, B) = (qf, B, R)
-// q5: walk back to the left end, next round
-δ(q5, 0) = (q5, 0, L)
-δ(q5, 1) = (q5, 1, L)
-δ(q5, B) = (q0, B, R)
-`,
+    text: palindrome('B', 'tm'),
     samples: [
       { input: 'ε', expect: 'accept' },
       { input: '0110', expect: 'accept' },
