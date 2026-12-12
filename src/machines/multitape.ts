@@ -406,4 +406,148 @@ ${r('q1', ['B', 'B'], 'qf', ['B', 'B'], ['S', 'L'])}
       output: (w) => [...w].reverse().join(''),
     },
   },
+  {
+    id: 'tapes-0n1n0n',
+    problem: '0n1n0n',
+    title: '0ⁿ1ⁿ0ⁿ',
+    summary:
+      'Accepts 0ⁿ1ⁿ0ⁿ, n > 0, with one counter used twice: the 1s walk it back, the last 0s forward',
+    text: `${header('0ⁿ1ⁿ0ⁿ', 2, '0 1', '001100')}
+// q0: copy the first 0s to tape 2
+${r('q0', [0, 'B'], 'q0', [0, 0], ['R', 'R'])}
+${r('q0', [1, 'B'], 'q1', [1, 'B'], ['S', 'L'])}
+// q1: the 1s walk head 2 back over the copy
+${r('q1', [1, 0], 'q1', [1, 0], ['R', 'L'])}
+${r('q1', [0, 'B'], 'q2', [0, 'B'], ['S', 'R'])}
+// q2: the last 0s walk it forward again
+${r('q2', [0, 0], 'q2', [0, 0], ['R', 'R'])}
+${r('q2', ['B', 'B'], 'qf', ['B', 'B'], ['S', 'S'])}
+`,
+    samples: [
+      { input: '010', expect: 'accept' },
+      { input: '001100', expect: 'accept' },
+      { input: '00110', expect: 'reject' },
+    ],
+    test: {
+      alphabet: bits,
+      maxLen: 10,
+      accepts: (w) => {
+        const m = /^(0+)(1+)(0+)$/.exec(w)
+        return !!m && m[1].length === m[2].length && m[2].length === m[3].length
+      },
+    },
+  },
+  {
+    id: 'tapes-0n1m0n1m',
+    problem: '0n1m0n1m',
+    title: '0ⁿ1ᵐ0ⁿ1ᵐ (3 tapes)',
+    summary: 'Accepts 0ⁿ1ᵐ0ⁿ1ᵐ, m, n > 0: tape 2 counts the 0s, tape 3 the 1s',
+    text: `${header('0ⁿ1ᵐ0ⁿ1ᵐ (3 tapes)', 3, '0 1', '011011')}
+// q0, q1: push one mark per 0 on tape 2 (at least one 0)
+${r('q0', [0, 'B', 'B'], 'q1', [0, 0, 'B'], ['R', 'R', 'S'])}
+${r('q1', [0, 'B', 'B'], 'q1', [0, 0, 'B'], ['R', 'R', 'S'])}
+// q1, q2: push one mark per 1 on tape 3 (at least one 1)
+${r('q1', [1, 'B', 'B'], 'q2', [1, 'B', 1], ['R', 'S', 'R'])}
+${r('q2', [1, 'B', 'B'], 'q2', [1, 'B', 1], ['R', 'S', 'R'])}
+// Second group of 0s: heads 2 and 3 step back onto their top marks
+${r('q2', [0, 'B', 'B'], 'q3', [0, 'B', 'B'], ['S', 'L', 'L'])}
+// q3: pop a 0 mark per 0
+${r('q3', [0, 0, 1], 'q3', [0, 0, 1], ['R', 'L', 'S'])}
+// Tape 2 empty exactly at the second 1s: q4 pops a 1 mark per 1
+${r('q3', [1, 'B', 1], 'q4', [1, 'B', 1], ['R', 'S', 'L'])}
+${r('q4', [1, 'B', 1], 'q4', [1, 'B', 1], ['R', 'S', 'L'])}
+// Input and tape 3 run out together
+${r('q4', ['B', 'B', 'B'], 'qf', ['B', 'B', 'B'], ['S', 'S', 'S'])}
+`,
+    samples: [
+      { input: '0101', expect: 'accept' },
+      { input: '011011', expect: 'accept' },
+      { input: '01011', expect: 'reject' },
+      { input: '0011000111', expect: 'reject' },
+    ],
+    test: {
+      alphabet: bits,
+      maxLen: 10,
+      accepts: (w) => {
+        const m = /^(0+)(1+)(0+)(1+)$/.exec(w)
+        return !!m && m[1].length === m[3].length && m[2].length === m[4].length
+      },
+    },
+  },
+  {
+    id: 'tapes-increment',
+    problem: 'increment',
+    title: 'Increment',
+    summary: 'Writes w + 1 on tape 2 and leaves the input as it was: read one tape, write another',
+    text: `${header('Increment', 2, '0 1', '1011')}
+// q0: both heads to the right end
+${each(bits, (x) => r('q0', [x, 'B'], 'q0', [x, 'B'], ['R', 'R']))}
+${r('q0', ['B', 'B'], 'q1', ['B', 'B'], ['L', 'L'])}
+// q1: carry; each 1 becomes 0 on tape 2
+${r('q1', [1, 'B'], 'q1', [1, 0], ['L', 'L'])}
+// The first 0 absorbs the carry
+${r('q1', [0, 'B'], 'q2', [0, 1], ['L', 'L'])}
+// Past the left end with a carry: a new leading 1
+${r('q1', ['B', 'B'], 'qf', ['B', 1], ['S', 'S'])}
+// q2: no carry; copy the rest
+${each(bits, (x) => r('q2', [x, 'B'], 'q2', [x, x], ['L', 'L']))}
+${r('q2', ['B', 'B'], 'qf', ['B', 'B'], ['R', 'R'])}
+`,
+    samples: [{ input: '1011' }, { input: '111' }, { input: '0' }],
+    test: {
+      alphabet: bits,
+      minLen: 1,
+      maxLen: 8,
+      tape: 1,
+      output: (w) => (BigInt('0b' + w) + 1n).toString(2).padStart(w.length, '0'),
+    },
+  },
+  {
+    id: 'tapes-twos-complement',
+    problem: 'twos-complement',
+    title: '2s complement',
+    summary: 'Writes the 2s complement of w on tape 2: copy up to the rightmost 1, flip the rest',
+    text: `${header('2s complement', 2, '0 1', '0110')}
+// q0: both heads to the right end
+${each(bits, (x) => r('q0', [x, 'B'], 'q0', [x, 'B'], ['R', 'R']))}
+${r('q0', ['B', 'B'], 'q1', ['B', 'B'], ['L', 'L'])}
+// q1: copy the trailing 0s and the rightmost 1
+${r('q1', [0, 'B'], 'q1', [0, 0], ['L', 'L'])}
+${r('q1', [1, 'B'], 'q2', [1, 1], ['L', 'L'])}
+${r('q1', ['B', 'B'], 'qf', ['B', 'B'], ['R', 'R'])}
+// q2: write every bit left of it flipped
+${r('q2', [0, 'B'], 'q2', [0, 1], ['L', 'L'])}
+${r('q2', [1, 'B'], 'q2', [1, 0], ['L', 'L'])}
+${r('q2', ['B', 'B'], 'qf', ['B', 'B'], ['R', 'R'])}
+`,
+    samples: [{ input: '0110' }, { input: '0001' }, { input: '0000' }],
+    test: {
+      alphabet: bits,
+      minLen: 1,
+      maxLen: 8,
+      tape: 1,
+      output: (w) => {
+        const mod = 1n << BigInt(w.length)
+        return ((mod - BigInt('0b' + w)) % mod).toString(2).padStart(w.length, '0')
+      },
+    },
+  },
+  {
+    id: 'tapes-shift-right',
+    problem: 'shift-right',
+    title: 'Shift right',
+    summary:
+      'Writes w shifted right on tape 2 in one pass: a 0 first, then the copy, minus its last bit',
+    text: `${header('Shift right', 2, '0 1', '1011')}
+// q0: the new leading 0 on tape 2; tape 1 waits
+${each(bits, (x) => r('q0', [x, 'B'], 'q1', [x, 0], ['S', 'R']))}
+// q1: copy, so every bit lands one cell to the right of where it was
+${each(bits, (x) => r('q1', [x, 'B'], 'q1', [x, x], ['R', 'R']))}
+// q2: the last bit falls off the right: erase it
+${r('q1', ['B', 'B'], 'q2', ['B', 'B'], ['S', 'L'])}
+${each(bits, (x) => r('q2', ['B', x], 'qf', ['B', 'B'], ['S', 'S']))}
+`,
+    samples: [{ input: '1011' }, { input: '1100' }, { input: '1' }],
+    test: { alphabet: bits, minLen: 1, maxLen: 8, tape: 1, output: (w) => '0' + w.slice(0, -1) },
+  },
 ]
