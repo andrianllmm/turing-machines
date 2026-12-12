@@ -6,23 +6,26 @@ async function toEnd(page: Page) {
   if (await end.isEnabled()) await end.click()
 }
 
-/** Each page: route, a sample it accepts and one it rejects (or a halting sample for computers). */
-const PAGES: { route: string; accept?: string; reject?: string }[] = [
-  { route: 'lba', accept: 'aabbcc', reject: 'aabbc' },
-  { route: 'semi-infinite', reject: '1011' },
-  { route: 'storage', accept: '10101', reject: '0100' },
-  { route: 'subroutines', accept: '0110' },
-  { route: 'multitrack', accept: '111 | 001' },
-  { route: 'multitape', accept: '111+1=' },
-  { route: 'multihead', accept: '10101', reject: '0100' },
-  { route: 'ntm', accept: '0110' },
-  { route: 'counter', accept: '111' },
+/**
+ * Each page: route, the example to open, a sample it accepts and one it rejects (or a halting
+ * sample for computers).
+ */
+const PAGES: { route: string; doc: string; accept?: string; reject?: string }[] = [
+  { route: 'lba', doc: 'lba-anbncn', accept: 'aabbcc', reject: 'aabbc' },
+  { route: 'semi-infinite', doc: 'semi-shift-right', reject: '1011' },
+  { route: 'storage', doc: 'storage-palindrome', accept: '10101', reject: '0100' },
+  { route: 'subroutines', doc: 'sub-twos-complement', accept: '0110' },
+  { route: 'multitrack', doc: 'mt-add', accept: '111 | 001' },
+  { route: 'multitape', doc: 'tapes-add3', accept: '111+1=' },
+  { route: 'multihead', doc: 'heads-palindrome', accept: '10101', reject: '0100' },
+  { route: 'ntm', doc: 'ntm-twos-complement', accept: '0110' },
+  { route: 'counter', doc: 'counter-inc', accept: '111' },
 ]
 
 for (const p of PAGES) {
   test.describe(p.route, () => {
     test.beforeEach(async ({ page }) => {
-      await page.goto('./#/' + p.route)
+      await page.goto(`./#/${p.route}?doc=${p.doc}`)
     })
 
     if (p.accept)
