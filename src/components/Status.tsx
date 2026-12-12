@@ -39,7 +39,7 @@ export function Status({ machine: m, frame, status, detail }: Props) {
           status.halt === 'accept' ? 'text-ok' : status.halt && 'text-bad',
         )}
       >
-        {status.halt ? HALT_TEXT[status.halt] : 'Running'}
+        {status.halt ? HALT_TEXT[status.halt] : via ? 'Running' : 'Ready'}
         {status.halt && detail ? ` · ${detail}` : ''}
       </span>
       {via?.conflict && (
