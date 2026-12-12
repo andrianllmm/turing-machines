@@ -59,3 +59,14 @@ test('toggles the theme', async ({ page }) => {
   await page.getByRole('button', { name: 'Switch to dark theme' }).click()
   await expect(page.locator('html')).toHaveClass(/dark/)
 })
+
+test('the editor panel collapses and comes back on wide screens', async ({ page, isMobile }) => {
+  test.skip(isMobile, 'phones show the editor below the simulator')
+  await page.goto('./#/tm')
+  const editor = page.getByRole('textbox', { name: 'Machine description' })
+  await expect(editor).toBeVisible()
+  await page.getByRole('button', { name: 'Hide the editor' }).click()
+  await expect(editor).toBeHidden()
+  await page.getByRole('button', { name: 'Editor', exact: true }).click()
+  await expect(editor).toBeVisible()
+})
