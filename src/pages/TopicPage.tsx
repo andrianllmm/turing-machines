@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useSearchParams } from 'react-router'
+import { CompTree } from '@/components/CompTree'
 import { Controls } from '@/components/Controls'
 import { Editor } from '@/components/Editor'
 import { Prose } from '@/components/Prose'
@@ -11,6 +12,7 @@ import { Status } from '@/components/Status'
 import { Tapes, TrackView } from '@/components/Tapes'
 import { TopBar } from '@/components/TopBar'
 import { parse } from '@/engine/parse'
+import { explore, pathTo } from '@/engine/run'
 import { tapeString } from '@/engine/step'
 import type { ParseError } from '@/engine/types'
 import { useDocuments } from '@/lib/documents'
@@ -63,7 +65,53 @@ export function TopicPage({ topic, theme, onToggleTheme }: Props) {
   )
   const [maxSteps, setMaxSteps] = useState(10_000)
   const [asTracks, setAsTracks] = useState(false)
-  const sim = useSimulator(machine, inputArr, draftKey + '\u0000' + input.value, maxSteps)
+  const runKey = draftKey + '\u0000' + input.value
+
+  // Nondeterministic machines: the computation tree, and the branch the simulator follows
+  // (the first accepting one unless the learner picks another).
+  const tree = useMemo(
+    () => (machine?.nondeterministic ? explore(machine, inputArr, 1500, true) : null),
+    [machine, inputArr],
+  )
+  const [pick, setPick] = useState<{ key: string; id: number } | null>(null)
+  const target = pick?.key === runKey ? pick.id : (tree?.accepted ?? null)
+  const plan = useMemo(
+    () =>
+      tree && target !== null
+        ? pathTo(tree, target)
+            .slice(1)
+            .map((n) => n.via!.choice)
+        : [],
+    [tree, target],
+  )
+  const sim = useSimulator(machine, inputArr, runKey, maxSteps, plan)
+  const treePath = useMemo(() => {
+    if (!tree) return []
+    const ids = [0]
+    for (const f of sim.frames.slice(1)) {
+      const n = tree.nodes[ids.at(-1)!]
+      const c = n.children.find((id) => tree.nodes[id].via!.choice === f.via?.choice)
+      if (c === undefined) break
+      ids.push(c)
+    }
+    // A move that cannot be made shows as its own dot, after the last frame.
+    const last = tree.nodes[ids.at(-1)!]
+    const stuck = last.children.find(
+      (id) =>
+        tree.nodes[id].config === last.config && tree.nodes[id].via!.choice === plan[last.depth],
+    )
+    if (stuck !== undefined) ids.push(stuck)
+    return ids
+  }, [tree, sim.frames, plan])
+  const pickBranch = (id: number) => {
+    if (!tree) return
+    setPick({ key: runKey, id })
+    let nodes = pathTo(tree, id)
+    // An illegal move has no new configuration: show the one before it.
+    if (nodes.length > 1 && nodes.at(-1)!.config === nodes.at(-2)!.config)
+      nodes = nodes.slice(0, -1)
+    sim.jump(nodes.map((n) => ({ config: n.config, via: n.via })))
+  }
 
   const loadDraft = () => {
     const r = parse(draft.text)
@@ -115,6 +163,7 @@ export function TopicPage({ topic, theme, onToggleTheme }: Props) {
         {machine && frame ? (
           <>
             <StateDiagram machine={machine} current={frame.config.state} last={frame.via} />
+            {tree && <CompTree tree={tree} path={treePath} onPick={pickBranch} />}
             <div className="mt-1 flex flex-wrap items-center justify-center gap-x-3.5 gap-y-2">
               <label className="flex items-center gap-2 text-sm text-muted-foreground">
                 <span>Input</span>
