@@ -58,7 +58,8 @@ export function useSimulator(
     setState({ key: runKey, frames: fresh() })
     setPlaying(false)
   }
-  const frames = state.frames
+  // Until the reset above takes effect, never pair the new machine with the old run's frames.
+  const frames = state.key === runKey ? state.frames : fresh()
   const cur = frames.at(-1)
   const status: Peek =
     m && cur ? peek(m, cur.config, maxSteps, plan[cur.config.step] ?? 0) : { halt: null }
