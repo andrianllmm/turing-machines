@@ -1,10 +1,13 @@
 import { useEffect, useMemo, useState } from 'react'
+import { PanelRightClose, PanelRightOpen } from 'lucide-react'
+import { useDefaultLayout, usePanelRef } from 'react-resizable-panels'
 import { useSearchParams } from 'react-router'
 import { CompTree } from '@/components/CompTree'
 import { Controls } from '@/components/Controls'
 import { Editor } from '@/components/Editor'
 import { Prose } from '@/components/Prose'
 import { Button } from '@/components/ui/button'
+import { ResizableHandle, ResizablePanel, ResizablePanelGroup } from '@/components/ui/resizable'
 import { Input } from '@/components/ui/input'
 import { Switch } from '@/components/ui/switch'
 import { StateDiagram } from '@/components/StateDiagram'
@@ -18,6 +21,7 @@ import type { ParseError } from '@/engine/types'
 import { useDocuments } from '@/lib/documents'
 import { decodeText, download, shareUrl } from '@/lib/share'
 import type { Theme } from '@/lib/theme'
+import { useMediaQuery } from '@/lib/useMediaQuery'
 import { cn } from '@/lib/utils'
 import { badSymbols, joinInput, splitInput } from '@/machines/input'
 import { useSimulator } from '@/sim/useSimulator'
@@ -134,138 +138,242 @@ export function TopicPage({ topic, theme, onToggleTheme }: Props) {
       : undefined
   const dirty = draft.text !== entry.text
 
-  return (
+  const wide = useMediaQuery('(min-width: 1024px)')
+  const layout = useDefaultLayout({ id: 'topic-layout', storage: localStorage })
+  const editorPanel = usePanelRef()
+  const [editorCollapsed, setEditorCollapsed] = useState(false)
+
+  const topicPanel = topic.Panel && (
+    <topic.Panel onOpenMachine={(name, text) => select(docs.create(name, text))} />
+  )
+  const simulator = (
     <>
-      <TopBar
-        topics={TOPICS}
-        topic={topic}
-        theme={theme}
-        onToggleTheme={onToggleTheme}
-        docs={{
-          entries: docs.entries,
-          selected: entry,
-          onSelect: select,
-          onNew: () => select(docs.create('New machine', topic.blank)),
-          onDuplicate: () => select(docs.create(entry.name + ' (copy)', draft.text)),
-          onRename: (name) => docs.rename(entry.id, name),
-          onDelete: () => {
-            docs.remove(entry.id)
-            select(topic.presets[0].id)
-          },
-          onResetExample: () => preset && docs.save(entry.id, preset.text),
-          onImport: (name, text) => select(docs.create(name, text)),
-          onExport: () => download(entry.name, draft.text),
-          shareLink: () => shareUrl(topic.id, draft.text),
-        }}
-      />
-      <main className="mx-auto max-w-6xl px-3 pb-16 sm:px-5">
-        <h1 className="sr-only">
-          {topic.title}: {entry.name}
-        </h1>
-        {topic.Panel && (
-          <topic.Panel onOpenMachine={(name, text) => select(docs.create(name, text))} />
-        )}
-        {machine && frame ? (
-          <>
+      <h1 className="sr-only">
+        {topic.title}: {entry.name}
+      </h1>
+      {!wide && topicPanel}
+      {machine && frame ? (
+        <>
+          <div className={cn(wide && 'flex min-h-0 flex-1 gap-3')}>
             <StateDiagram
               machine={machine}
               current={frame.config.state}
               last={frame.via}
               step={frame.config.step}
               pulseMs={motionMs * 2}
+              fill={wide}
             />
-            {tree && <CompTree tree={tree} path={treePath} onPick={pickBranch} />}
-            <div className="mt-1 flex flex-wrap items-center justify-center gap-x-3.5 gap-y-2">
-              <label className="flex items-center gap-2 text-sm text-muted-foreground">
-                <span>Input</span>
-                <Input
-                  value={input.value}
-                  onChange={(e) => setInput({ key: draftKey, value: e.target.value })}
-                  spellCheck={false}
-                  autoComplete="off"
-                  aria-describedby="input-hint"
-                  className="h-9 w-64 max-w-[60vw] font-mono text-base"
-                />
-              </label>
-              {preset && (
-                <div className="flex flex-wrap gap-1.5" aria-label="Sample inputs">
-                  {preset.samples.map((x) => (
-                    <Button
-                      key={x.input}
-                      variant="outline"
-                      size="xs"
-                      className={cn(
-                        'rounded-full font-mono',
-                        x.expect === 'accept' && 'border-ok text-ok',
-                        x.expect === 'reject' && 'border-bad text-bad',
-                      )}
-                      onClick={() => setInput({ key: draftKey, value: x.input })}
-                      title={x.expect ? `should ${x.expect}` : undefined}
-                    >
-                      {x.input || 'ε'}
-                    </Button>
-                  ))}
-                </div>
-              )}
-            </div>
-            <p id="input-hint" className="mt-1.5 mb-2.5 text-center text-sm text-muted-foreground">
-              {preset ? preset.summary : machine.name}
-              {machine.tapes[0].tracks > 1 && ' · separate tracks with |'}
-              {machine.tapes.length > 1 &&
-                ' · separate tapes with | (otherwise all input goes on tape 1)'}
-              {bad.length > 0 && <span className="text-bad"> · Not in Σ: {bad.join(' ')}</span>}
-            </p>
-            {asTracks && machine.tapes.length > 1 ? (
-              <TrackView machine={machine} config={frame.config} prev={prev} slideMs={motionMs} />
-            ) : (
-              <Tapes machine={machine} config={frame.config} prev={prev} slideMs={motionMs} />
+            {tree && (
+              <CompTree
+                tree={tree}
+                path={treePath}
+                onPick={pickBranch}
+                fill={wide}
+                className={cn(wide && 'w-2/5 flex-none')}
+              />
             )}
-            <Status machine={machine} frame={frame} status={sim.status} detail={output} />
-            <Controls sim={sim} maxSteps={maxSteps} setMaxSteps={setMaxSteps}>
-              {machine.model === 'multitape' && (
-                <label className="flex items-center gap-2">
-                  <Switch checked={asTracks} onCheckedChange={setAsTracks} />
-                  As one tape with {2 * machine.tapes.length} tracks
-                </label>
-              )}
-            </Controls>
-          </>
-        ) : (
-          <p className="py-10 text-center text-bad">
-            This machine has errors. Fix them below and press Load machine.
+          </div>
+          <div className="mt-1 flex flex-wrap items-center justify-center gap-x-3.5 gap-y-2">
+            <label className="flex items-center gap-2 text-sm text-muted-foreground">
+              <span>Input</span>
+              <Input
+                value={input.value}
+                onChange={(e) => setInput({ key: draftKey, value: e.target.value })}
+                spellCheck={false}
+                autoComplete="off"
+                aria-describedby="input-hint"
+                className="h-9 w-64 max-w-[60vw] font-mono text-base"
+              />
+            </label>
+            {preset && (
+              <div className="flex flex-wrap gap-1.5" aria-label="Sample inputs">
+                {preset.samples.map((x) => (
+                  <Button
+                    key={x.input}
+                    variant="outline"
+                    size="xs"
+                    className={cn(
+                      'rounded-full font-mono',
+                      x.expect === 'accept' && 'border-ok text-ok',
+                      x.expect === 'reject' && 'border-bad text-bad',
+                    )}
+                    onClick={() => setInput({ key: draftKey, value: x.input })}
+                    title={x.expect ? `should ${x.expect}` : undefined}
+                  >
+                    {x.input || 'ε'}
+                  </Button>
+                ))}
+              </div>
+            )}
+          </div>
+          <p id="input-hint" className="mt-1.5 mb-2.5 text-center text-sm text-muted-foreground">
+            {preset ? preset.summary : machine.name}
+            {machine.tapes[0].tracks > 1 && ' · separate tracks with |'}
+            {machine.tapes.length > 1 &&
+              ' · separate tapes with | (otherwise all input goes on tape 1)'}
+            {bad.length > 0 && <span className="text-bad"> · Not in Σ: {bad.join(' ')}</span>}
           </p>
-        )}
-
-        <div className="mb-2.5 flex flex-wrap items-center justify-center gap-2.5">
-          <Button
-            className="bg-load text-white hover:bg-load/85"
-            onClick={loadDraft}
-            title="Ctrl+S"
-          >
-            Load machine
-          </Button>
-          <Button
-            variant="outline"
-            onClick={() => setDraft({ key: draftKey, text: entry.text, errors: [] })}
-            disabled={!dirty}
-          >
-            Revert
-          </Button>
-          {dirty && (
-            <span className="text-sm text-head-ink">Edited: press Load machine to apply</span>
+          {asTracks && machine.tapes.length > 1 ? (
+            <TrackView machine={machine} config={frame.config} prev={prev} slideMs={motionMs} />
+          ) : (
+            <Tapes machine={machine} config={frame.config} prev={prev} slideMs={motionMs} />
           )}
-        </div>
-        <Editor
-          value={draft.text}
-          onChange={(text) => setDraft((d) => ({ ...d, text }))}
-          onLoad={loadDraft}
-          activeLine={!dirty ? frame?.via?.rule.line : undefined}
-          errors={draft.errors}
-        />
+          <Status machine={machine} frame={frame} status={sim.status} detail={output} />
+          <Controls sim={sim} maxSteps={maxSteps} setMaxSteps={setMaxSteps}>
+            {machine.model === 'multitape' && (
+              <label className="flex items-center gap-2">
+                <Switch checked={asTracks} onCheckedChange={setAsTracks} />
+                As one tape with {2 * machine.tapes.length} tracks
+              </label>
+            )}
+          </Controls>
+        </>
+      ) : (
+        <p className="py-10 text-center text-bad">
+          This machine has errors. Fix them below and press Load machine.
+        </p>
+      )}
+    </>
+  )
+  const editor = (
+    <>
+      <div
+        className={cn(
+          'flex flex-wrap items-center gap-2.5',
+          wide ? 'mb-2' : 'mb-2.5 justify-center',
+        )}
+      >
+        <Button className="bg-load text-white hover:bg-load/85" onClick={loadDraft} title="Ctrl+S">
+          Load machine
+        </Button>
+        <Button
+          variant="outline"
+          onClick={() => setDraft({ key: draftKey, text: entry.text, errors: [] })}
+          disabled={!dirty}
+        >
+          Revert
+        </Button>
+        {dirty && (
+          <span className="text-sm text-head-ink">Edited: press Load machine to apply</span>
+        )}
+      </div>
+      <Editor
+        value={draft.text}
+        onChange={(text) => setDraft((d) => ({ ...d, text }))}
+        onLoad={loadDraft}
+        activeLine={!dirty ? frame?.via?.rule.line : undefined}
+        errors={draft.errors}
+        fill={wide}
+      />
+    </>
+  )
+  const explanation = (
+    <Prose>
+      <topic.Explain />
+    </Prose>
+  )
 
-        <Prose>
-          <topic.Explain />
-        </Prose>
+  const topBar = (
+    <TopBar
+      topics={TOPICS}
+      topic={topic}
+      theme={theme}
+      onToggleTheme={onToggleTheme}
+      docs={{
+        entries: docs.entries,
+        selected: entry,
+        onSelect: select,
+        onNew: () => select(docs.create('New machine', topic.blank)),
+        onDuplicate: () => select(docs.create(entry.name + ' (copy)', draft.text)),
+        onRename: (name) => docs.rename(entry.id, name),
+        onDelete: () => {
+          docs.remove(entry.id)
+          select(topic.presets[0].id)
+        },
+        onResetExample: () => preset && docs.save(entry.id, preset.text),
+        onImport: (name, text) => select(docs.create(name, text)),
+        onExport: () => download(entry.name, draft.text),
+        shareLink: () => shareUrl(topic.id, draft.text),
+      }}
+    />
+  )
+
+  if (!wide)
+    return (
+      <>
+        {topBar}
+        <main className="mx-auto max-w-6xl px-3 pb-16 sm:px-5">
+          {simulator}
+          {editor}
+          {explanation}
+        </main>
+      </>
+    )
+
+  // Wide screens: the machine fills the window, simulator on the left and the editor in a
+  // resizable, collapsible panel on the right; the docs follow below, full width.
+  return (
+    <>
+      {topBar}
+      <main>
+        {/* The group sets its own height to 100%, so this box sizes it: the window below the top bar. */}
+        <div className="h-[calc(100dvh-53px)] min-h-[560px] border-b">
+          <ResizablePanelGroup
+            orientation="horizontal"
+            defaultLayout={layout.defaultLayout}
+            onLayoutChanged={layout.onLayoutChanged}
+          >
+            <ResizablePanel
+              id="simulator"
+              minSize="40"
+              className="relative min-w-0 overflow-hidden"
+            >
+              {/* Fits the window: the diagram takes the height the rest leaves; nothing scrolls. */}
+              <div className="flex h-full flex-col px-5 pt-1 pb-2">{simulator}</div>
+              {editorCollapsed && (
+                <Button
+                  variant="outline"
+                  size="sm"
+                  className="absolute top-3 right-3 z-20 bg-background"
+                  onClick={() => editorPanel.current?.expand()}
+                >
+                  <PanelRightOpen /> Editor
+                </Button>
+              )}
+            </ResizablePanel>
+            <ResizableHandle withHandle />
+            <ResizablePanel
+              id="editor"
+              panelRef={editorPanel}
+              defaultSize="34"
+              minSize={320}
+              collapsible
+              collapsedSize={0}
+              onResize={(size) => setEditorCollapsed(size.inPixels < 1)}
+            >
+              <aside
+                className={cn('flex h-full flex-col p-3', editorCollapsed && 'hidden')}
+                aria-label="Editor"
+              >
+                <div className="mb-2 flex items-center gap-2">
+                  <h2 className="mr-auto text-sm font-medium">Machine description</h2>
+                  <Button
+                    variant="ghost"
+                    size="icon-sm"
+                    title="Hide the editor"
+                    aria-label="Hide the editor"
+                    onClick={() => editorPanel.current?.collapse()}
+                  >
+                    <PanelRightClose />
+                  </Button>
+                </div>
+                {topicPanel && <div className="mb-2 flex-none">{topicPanel}</div>}
+                {editor}
+              </aside>
+            </ResizablePanel>
+          </ResizablePanelGroup>
+        </div>
+        <div className="mx-auto max-w-6xl px-5 pb-16">{explanation}</div>
       </main>
     </>
   )
