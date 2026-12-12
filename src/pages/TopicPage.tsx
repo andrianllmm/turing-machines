@@ -5,6 +5,7 @@ import { useSearchParams } from 'react-router'
 import { CompTree } from '@/components/CompTree'
 import { Controls } from '@/components/Controls'
 import { Editor } from '@/components/Editor'
+import { SameProblem } from '@/components/SameProblem'
 import { Prose } from '@/components/Prose'
 import { Button } from '@/components/ui/button'
 import { ResizableHandle, ResizablePanel, ResizablePanelGroup } from '@/components/ui/resizable'
@@ -272,9 +273,12 @@ export function TopicPage({ topic, theme, onToggleTheme }: Props) {
     </>
   )
   const explanation = (
-    <Prose>
-      <topic.Explain />
-    </Prose>
+    <>
+      {preset && <SameProblem topics={TOPICS} topic={topic} preset={preset} />}
+      <Prose>
+        <topic.Explain />
+      </Prose>
+    </>
   )
 
   const topBar = (
