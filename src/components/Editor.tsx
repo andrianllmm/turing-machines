@@ -1,6 +1,6 @@
 import { defaultKeymap, history, historyKeymap, indentWithTab } from '@codemirror/commands'
 import { HighlightStyle, StreamLanguage, syntaxHighlighting } from '@codemirror/language'
-import { EditorState, StateEffect, StateField, type Extension } from '@codemirror/state'
+import { EditorState, StateEffect, StateField, type Extension, Prec } from '@codemirror/state'
 import {
   Decoration,
   EditorView,
@@ -13,6 +13,7 @@ import {
 import { tags as t } from '@lezer/highlight'
 import { useEffect, useRef } from 'react'
 import type { ParseError } from '@/engine/types'
+import { cn } from '@/lib/utils'
 
 /** Highlighting for machine descriptions: headers, δ, states, moves, comments. */
 const tmLanguage = StreamLanguage.define<{ lineStart: boolean }>({
@@ -107,9 +108,18 @@ interface Props {
   /** Source line of the rule that just fired. */
   activeLine?: number
   errors: ParseError[]
+  /** Fill the parent's height instead of growing with the text. */
+  fill?: boolean
 }
 
-export function Editor({ value, onChange, onLoad, activeLine: active, errors }: Props) {
+// Fills its panel (the box it is mounted in is sized by the panel), scrolling a long description.
+const fillTheme = EditorView.theme({
+  '&': { height: '100%', maxHeight: 'none' },
+  '.cm-content, .cm-gutter': { minHeight: '100%' },
+})
+
+export function Editor({ value, onChange, onLoad, activeLine: active, errors, fill }: Props) {
+  const fillRef = useRef(fill)
   const host = useRef<HTMLDivElement>(null)
   const view = useRef<EditorView | null>(null)
   const handlers = useRef({ onChange, onLoad })
@@ -126,6 +136,7 @@ export function Editor({ value, onChange, onLoad, activeLine: active, errors }: 
       highlightActiveLine(),
       tmLanguage,
       theme,
+      fillRef.current ? Prec.highest(fillTheme) : [],
       syntaxHighlighting(highlight),
       marks,
       EditorView.lineWrapping,
@@ -161,14 +172,18 @@ export function Editor({ value, onChange, onLoad, activeLine: active, errors }: 
   }, [active, errors, value])
 
   return (
-    <div>
+    <div className={cn(fill && 'flex min-h-0 flex-1 flex-col')}>
       <div
-        ref={host}
-        className="overflow-hidden rounded-lg border border-input focus-within:ring-3 focus-within:ring-ring/50"
-      />
+        className={cn(
+          'overflow-hidden rounded-lg border border-input focus-within:ring-3 focus-within:ring-ring/50',
+          fill && 'relative min-h-0 flex-1',
+        )}
+      >
+        <div ref={host} className={cn(fill && 'absolute inset-0')} />
+      </div>
       {errors.length > 0 && (
         <ul
-          className="mt-2 list-disc rounded-lg border border-bad py-2 pr-3 pl-7 text-sm text-bad"
+          className="mt-2 max-h-40 flex-none list-disc overflow-auto rounded-lg border border-bad py-2 pr-3 pl-7 text-sm text-bad"
           role="alert"
         >
           {errors.map((e, i) => (
