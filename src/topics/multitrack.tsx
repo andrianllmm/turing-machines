@@ -1,3 +1,4 @@
+import { ordered } from '@/machines/problems'
 import { Tex } from '@/components/Tex'
 import { MULTITRACK_PRESETS } from '@/machines/multitrack'
 import { DefTable, MakeYourOwn, Note, Tips } from './common'
@@ -95,7 +96,7 @@ export const MULTITRACK_TOPIC: Topic = {
   id: 'multitrack',
   title: 'Multiple tracks',
   summary: 'Each cell holds k symbols; one head reads the whole column.',
-  presets: MULTITRACK_PRESETS,
+  presets: ordered(MULTITRACK_PRESETS),
   blank: BLANK,
   Explain,
 }

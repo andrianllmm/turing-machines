@@ -1,3 +1,4 @@
+import { ordered } from '@/machines/problems'
 import { Tex } from '@/components/Tex'
 import { SUBROUTINE_PRESETS } from '@/machines/subroutines'
 import { DefTable, MakeYourOwn, Note, Tips } from './common'
@@ -106,7 +107,7 @@ export const SUBROUTINE_TOPIC: Topic = {
   id: 'subroutines',
   title: 'Subroutines',
   summary: 'Build a machine from smaller ones: call with S, return through a final state.',
-  presets: SUBROUTINE_PRESETS,
+  presets: ordered(SUBROUTINE_PRESETS),
   blank: BLANK,
   Explain,
 }

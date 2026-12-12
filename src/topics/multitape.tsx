@@ -1,3 +1,4 @@
+import { ordered } from '@/machines/problems'
 import { Tex } from '@/components/Tex'
 import { MULTITAPE_PRESETS } from '@/machines/multitape'
 import { DefTable, MakeYourOwn, Note, Tips } from './common'
@@ -92,7 +93,7 @@ export const MULTITAPE_TOPIC: Topic = {
   id: 'multitape',
   title: 'Multitape',
   summary: 'k tapes, a head on each, moving independently.',
-  presets: MULTITAPE_PRESETS,
+  presets: ordered(MULTITAPE_PRESETS),
   blank: BLANK,
   Explain,
 }

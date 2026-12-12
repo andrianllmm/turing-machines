@@ -1,3 +1,4 @@
+import { ordered } from '@/machines/problems'
 import { Tex } from '@/components/Tex'
 import { SEMI_PRESETS } from '@/machines/semi'
 import { DefTable, MakeYourOwn, Note, Tips } from './common'
@@ -88,7 +89,8 @@ export const SEMI_TOPIC: Topic = {
   id: 'semi-infinite',
   title: 'Semi-infinite tape',
   summary: 'A tape that ends on the left. Falling off the end rejects.',
-  presets: SEMI_PRESETS,
+  // The two shift-right versions come first: their contrast is the point of the page.
+  presets: ordered(SEMI_PRESETS, ['shift-right']),
   blank: BLANK,
   Explain,
 }

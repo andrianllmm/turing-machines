@@ -1,3 +1,4 @@
+import { ordered } from '@/machines/problems'
 import { Tex } from '@/components/Tex'
 import { STORAGE_PRESETS } from '@/machines/storage'
 import { DefTable, MakeYourOwn, Note, Tips } from './common'
@@ -103,7 +104,7 @@ export const STORAGE_TOPIC: Topic = {
   id: 'storage',
   title: 'Storage in the state',
   summary: 'States like [q1, 0] carry a symbol while the head moves.',
-  presets: STORAGE_PRESETS,
+  presets: ordered(STORAGE_PRESETS),
   blank: BLANK,
   Explain,
 }

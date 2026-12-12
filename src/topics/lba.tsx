@@ -1,3 +1,4 @@
+import { ordered } from '@/machines/problems'
 import { Tex } from '@/components/Tex'
 import { LBA_PRESETS } from '@/machines/lba'
 import { DefTable, MakeYourOwn, Note, Tips } from './common'
@@ -108,7 +109,7 @@ export const LBA_TOPIC: Topic = {
   id: 'lba',
   title: 'Linear-bounded automaton',
   summary: 'A TM confined to its input by end markers. Context-sensitive languages.',
-  presets: LBA_PRESETS,
+  presets: ordered(LBA_PRESETS),
   blank: BLANK,
   Explain,
 }

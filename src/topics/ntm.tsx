@@ -1,3 +1,4 @@
+import { ordered } from '@/machines/problems'
 import { Tex } from '@/components/Tex'
 import { NTM_PRESETS } from '@/machines/ntm'
 import { DefTable, MakeYourOwn, Note, Tips } from './common'
@@ -99,7 +100,7 @@ export const NTM_TOPIC: Topic = {
   id: 'ntm',
   title: 'Nondeterministic TM',
   summary: 'Several moves at once; accept if any branch accepts. With the computation tree.',
-  presets: NTM_PRESETS,
+  presets: ordered(NTM_PRESETS),
   blank: BLANK,
   Explain,
 }

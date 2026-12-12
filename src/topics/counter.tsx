@@ -1,3 +1,4 @@
+import { ordered } from '@/machines/problems'
 import { CounterPanel, type CounterExample } from '@/components/CounterPanel'
 import { Tex } from '@/components/Tex'
 import { COUNTER_PRESETS } from '@/machines/counter'
@@ -133,7 +134,7 @@ export const COUNTER_TOPIC: Topic = {
   id: 'counter',
   title: 'Counter machine',
   summary: 'Registers, a program and an IC; each instruction is a TM subroutine.',
-  presets: COUNTER_PRESETS,
+  presets: ordered(COUNTER_PRESETS),
   blank: BLANK,
   Panel,
   Explain,

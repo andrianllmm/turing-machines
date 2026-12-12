@@ -1,3 +1,4 @@
+import { ordered } from '@/machines/problems'
 import { Tex } from '@/components/Tex'
 import { MULTIHEAD_PRESETS } from '@/machines/multihead'
 import { DefTable, MakeYourOwn, Note, Tips } from './common'
@@ -93,7 +94,7 @@ export const MULTIHEAD_TOPIC: Topic = {
   id: 'multihead',
   title: 'Multihead',
   summary: 'One tape, k heads moving independently.',
-  presets: MULTIHEAD_PRESETS,
+  presets: ordered(MULTIHEAD_PRESETS),
   blank: BLANK,
   Explain,
 }
