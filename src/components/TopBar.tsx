@@ -108,7 +108,7 @@ export function TopBar({ topics, topic, theme, onToggleTheme, docs }: Props) {
         {docs && sel && (
           <>
             <Select value={sel.id} onValueChange={docs.onSelect}>
-              <SelectTrigger className="order-2 w-full sm:order-none sm:w-56" aria-label="Machine">
+              <SelectTrigger className="order-2 w-full sm:order-none sm:w-72" aria-label="Machine">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
