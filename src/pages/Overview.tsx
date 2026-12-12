@@ -9,13 +9,7 @@ export function Overview({ theme, onToggleTheme }: { theme: Theme; onToggleTheme
     <>
       <TopBar topics={TOPICS} theme={theme} onToggleTheme={onToggleTheme} />
       <main className="mx-auto max-w-6xl px-4 pt-8 pb-16 sm:px-5">
-        <h1 className="mb-2 text-3xl font-semibold tracking-tight sm:text-4xl">
-          Turing machines, step by step
-        </h1>
-        <p className="mb-6 max-w-prose text-lg text-muted-foreground">
-          Watch the head read, write and move. Every model below has examples you can step through,
-          a state diagram that follows along, and an editor to write your own.
-        </p>
+        <h1 className="mb-6 text-3xl font-semibold tracking-tight sm:text-4xl">Turing machines</h1>{' '}
         <div className="grid grid-cols-[repeat(auto-fill,minmax(240px,1fr))] gap-3.5">
           {TOPICS.map((t) => (
             <Link
