@@ -5,6 +5,20 @@ const bits = ['0', '1']
 const ab = { a: bits }
 const ax = { a: bits, x: bits }
 
+/** [q2, a, x] reading y: accept on 101, otherwise slide the stored pair to x y. */
+function lastTwo(): string {
+  const out: string[] = []
+  for (const a of bits)
+    for (const x of bits)
+      for (const y of bits)
+        out.push(
+          a + x + y === '101'
+            ? `δ([q2, ${a}, ${x}], ${y}) = (qf, ${y}, R)`
+            : `δ([q2, ${a}, ${x}], ${y}) = ([q2, ${x}, ${y}], ${y}, R)`,
+        )
+  return out.join('\n')
+}
+
 export const STORAGE_PRESETS: Preset[] = [
   {
     id: 'storage-palindrome',
@@ -70,5 +84,76 @@ ${forAll(ab, 'δ([q1, a], B) = (qf, B, L)')}
       maxLen: 10,
       accepts: (w) => w.length > 0 && !w.slice(1).includes(w[0]),
     },
+  },
+  {
+    id: 'storage-wcw',
+    problem: 'wcw',
+    title: 'wcw',
+    summary: 'Accepts wcw, w ∈ {0, 1}*: carry each symbol of the first w across c in the state',
+    text: `name: wcw
+sigma: 0 1 c
+input: 01c01
+start: q0
+final: qf
+
+// q0: cross off the leftmost symbol a of the first w and store it: [q1, a]
+${forAll(ab, 'δ(q0, a) = ([q1, a], X, R)')}
+// [q1, a]: carry a right to the c
+${forAll(ax, 'δ([q1, a], x) = ([q1, a], x, R)')}
+${forAll(ab, 'δ([q1, a], c) = ([q2, a], c, R)')}
+// [q2, a]: skip crossed-off symbols, the next one must be a
+${forAll(ab, 'δ([q2, a], X) = ([q2, a], X, R)')}
+${forAll(ab, 'δ([q2, a], a) = (q3, X, L)')}
+// q3, q4: walk back over the second w to c, then over the first to the last X
+δ(q3, X) = (q3, X, L)
+δ(q3, c) = (q4, c, L)
+${forAll({ x: bits }, 'δ(q4, x) = (q4, x, L)')}
+δ(q4, X) = (q0, X, R)
+// First w used up: q5 checks the second is used up too
+δ(q0, c) = (q5, c, R)
+δ(q5, X) = (q5, X, R)
+δ(q5, B) = (qf, B, L)
+`,
+    samples: [
+      { input: 'c', expect: 'accept' },
+      { input: '01c01', expect: 'accept' },
+      { input: '01c10', expect: 'reject' },
+      { input: '01c011', expect: 'reject' },
+    ],
+    test: {
+      alphabet: ['0', '1', 'c'],
+      maxLen: 9,
+      accepts: (w) => {
+        const p = w.split('c')
+        return p.length === 2 && p[0] === p[1]
+      },
+    },
+  },
+  {
+    id: 'storage-contains',
+    problem: 'contains-101',
+    title: 'Contains 101',
+    summary:
+      'Accepts strings containing 101: the state stores the last two symbols, so one pass is enough',
+    text: `name: Contains 101
+sigma: 0 1
+input: 01101
+start: q0
+final: qf
+
+// q0, [q1, a]: store the first two symbols: [q2, a, x]
+${forAll(ab, 'δ(q0, a) = ([q1, a], a, R)')}
+${forAll(ax, 'δ([q1, a], x) = ([q2, a, x], x, R)')}
+// [q2, a, x] reading y: the last three symbols are a x y.
+// 1 0 then 1 is 101: accept. Otherwise keep the last two, x y.
+${lastTwo()}
+`,
+    samples: [
+      { input: '01101', expect: 'accept' },
+      { input: '101', expect: 'accept' },
+      { input: '0110', expect: 'reject' },
+      { input: '10', expect: 'reject' },
+    ],
+    test: { alphabet: bits, maxLen: 10, accepts: (w) => w.includes('101') },
   },
 ]
