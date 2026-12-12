@@ -1,3 +1,4 @@
+import { COUNTER_TOPIC } from './counter'
 import { LBA_TOPIC } from './lba'
 import { MULTIHEAD_TOPIC } from './multihead'
 import { MULTITAPE_TOPIC } from './multitape'
@@ -19,6 +20,7 @@ export const TOPICS: Topic[] = [
   MULTITAPE_TOPIC,
   MULTIHEAD_TOPIC,
   SEMI_TOPIC,
+  COUNTER_TOPIC,
 ]
 
 export const topicById = (id: string | undefined) => TOPICS.find((t) => t.id === id)
