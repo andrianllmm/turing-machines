@@ -1,3 +1,4 @@
+import { isPalindrome, palindrome, zeroOne, zeroOneTest } from './tm'
 import type { Preset } from './types'
 
 const bits = ['0', '1']
@@ -102,5 +103,33 @@ final: qf
       maxLen: 8,
       output: (w) => (BigInt('0b' + w) + 1n).toString(2).padStart(w.length, '0'),
     },
+  },
+  {
+    id: 'semi-0n1n',
+    problem: '0n1n',
+    title: '0ⁿ1ⁿ',
+    summary:
+      'The two-way 0ⁿ1ⁿ, unchanged: it never moves left of the first symbol, so the wall never matters',
+    text: zeroOne('B', 'semi-infinite'),
+    samples: [
+      { input: '01', expect: 'accept' },
+      { input: '0011', expect: 'accept' },
+      { input: '0111', expect: 'reject' },
+    ],
+    test: { alphabet: bits, maxLen: 10, accepts: zeroOneTest },
+  },
+  {
+    id: 'semi-palindrome',
+    problem: 'palindrome',
+    title: 'Palindromes',
+    summary:
+      'The two-way palindrome machine, unchanged: walking back stops at the cell it blanked, never past the wall',
+    text: palindrome('B', 'semi-infinite'),
+    samples: [
+      { input: 'ε', expect: 'accept' },
+      { input: '0110', expect: 'accept' },
+      { input: '0100', expect: 'reject' },
+    ],
+    test: { alphabet: bits, maxLen: 10, accepts: isPalindrome },
   },
 ]
