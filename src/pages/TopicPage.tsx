@@ -5,9 +5,10 @@ import { Editor } from '@/components/Editor'
 import { Prose } from '@/components/Prose'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
+import { Switch } from '@/components/ui/switch'
 import { StateDiagram } from '@/components/StateDiagram'
 import { Status } from '@/components/Status'
-import { Tapes } from '@/components/Tapes'
+import { Tapes, TrackView } from '@/components/Tapes'
 import { TopBar } from '@/components/TopBar'
 import { parse } from '@/engine/parse'
 import { tapeString } from '@/engine/step'
@@ -61,6 +62,7 @@ export function TopicPage({ topic, theme, onToggleTheme }: Props) {
     [machine, input.value],
   )
   const [maxSteps, setMaxSteps] = useState(10_000)
+  const [asTracks, setAsTracks] = useState(false)
   const sim = useSimulator(machine, inputArr, draftKey + '\u0000' + input.value, maxSteps)
 
   const loadDraft = () => {
@@ -151,9 +153,20 @@ export function TopicPage({ topic, theme, onToggleTheme }: Props) {
               {machine.tapes[0].tracks > 1 && ' · separate tracks with |'}
               {bad.length > 0 && <span className="text-bad"> · Not in Σ: {bad.join(' ')}</span>}
             </p>
-            <Tapes machine={machine} config={frame.config} prev={prev} />
+            {asTracks && machine.tapes.length > 1 ? (
+              <TrackView machine={machine} config={frame.config} prev={prev} />
+            ) : (
+              <Tapes machine={machine} config={frame.config} prev={prev} />
+            )}
             <Status machine={machine} frame={frame} status={sim.status} detail={output} />
-            <Controls sim={sim} maxSteps={maxSteps} setMaxSteps={setMaxSteps} />
+            <Controls sim={sim} maxSteps={maxSteps} setMaxSteps={setMaxSteps}>
+              {machine.model === 'multitape' && (
+                <label className="flex items-center gap-2">
+                  <Switch checked={asTracks} onCheckedChange={setAsTracks} />
+                  As one tape with {2 * machine.tapes.length} tracks
+                </label>
+              )}
+            </Controls>
           </>
         ) : (
           <p className="py-10 text-center text-bad">
