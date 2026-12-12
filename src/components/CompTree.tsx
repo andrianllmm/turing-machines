@@ -1,4 +1,6 @@
 import { useMemo } from 'react'
+import { ZoomControls } from './ZoomControls'
+import { useZoom } from '@/lib/useZoom'
 import { HALT_TEXT } from '@/engine/format'
 import type { Tree } from '@/engine/run'
 import { cn } from '@/lib/utils'
@@ -41,6 +43,7 @@ export function CompTree({ tree, path, onPick, fill = false, className }: Props)
   const acc = tree.accepted
   const leaves = tree.nodes.filter((n) => !n.children.length)
   const open = leaves.filter((n) => !n.halt).length
+  const zoom = useZoom({ x: 0, y: 0, w, h }, tree, '[role=treeitem]')
 
   return (
     <section
@@ -67,11 +70,13 @@ export function CompTree({ tree, path, onPick, fill = false, className }: Props)
           {!tree.complete && open > 0 && acc !== null && ' (search stopped at its limit)'}
         </p>
       </div>
-      <div className={fill ? 'min-h-0 flex-1' : 'max-h-80 overflow-auto'}>
+      <div className={cn('relative', fill ? 'min-h-0 flex-1' : 'max-h-80 overflow-auto')}>
+        <ZoomControls {...zoom} label="computation tree" className="absolute top-1 right-1 z-10" />
         <svg
+          ref={zoom.ref}
           width={fill ? '100%' : w}
           height={fill ? '100%' : h}
-          viewBox={`0 0 ${w} ${h}`}
+          viewBox={zoom.viewBox}
           preserveAspectRatio="xMidYMin meet"
           className="mx-auto block select-none"
           role="tree"
