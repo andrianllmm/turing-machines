@@ -304,7 +304,7 @@ export function ruleLines(rules: PartRule[], k: number, lists = k > 1): string[]
 }
 
 /** The whole program as one multitape machine, one tape per register. */
-export function compile(p: Program, name = 'Counter program'): string {
+export function compile(p: Program, name = 'Counter program', regs: bigint[] = []): string {
   const k = Math.max(1, p.registers)
   const n = p.instrs.length
   const start = (i: number): string =>
@@ -318,6 +318,9 @@ export function compile(p: Program, name = 'Counter program'): string {
 model: multitape
 tapes: ${k}
 sigma: 0 1
+input: ${toTapes(Array.from({ length: k }, (_, i) => regs[i] ?? 0n))
+    .map((x) => x || 'ε')
+    .join(' | ')}
 start: ${start(1)}
 final: qf
 
