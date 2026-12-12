@@ -8,7 +8,10 @@ import {
   highlightActiveLine,
   keymap,
   lineNumbers,
+  MatchDecorator,
+  ViewPlugin,
   type DecorationSet,
+  type ViewUpdate,
 } from '@codemirror/view'
 import { tags as t } from '@lezer/highlight'
 import { useEffect, useRef } from 'react'
@@ -101,6 +104,46 @@ const marks = StateField.define<DecorationSet>({
   provide: (f) => EditorView.decorations.from(f),
 })
 
+// State names coloured as in the diagram. The colours come from the loaded machine.
+const setColors = StateEffect.define<Map<string, string>>()
+const colorsField = StateField.define<Map<string, string>>({
+  create: () => new Map(),
+  update: (v, tr) => tr.effects.find((e) => e.is(setColors))?.value ?? v,
+})
+const stateMarks = new Map<string, Decoration>()
+const stateMark = (color: string) => {
+  let d = stateMarks.get(color)
+  if (!d) stateMarks.set(color, (d = Decoration.mark({ attributes: { style: `color: ${color}` } })))
+  return d
+}
+const stateNames = new MatchDecorator({
+  regexp: /(?<![\w])q\w*/g,
+  decorate: (add, from, to, match, view) => {
+    const color = view.state.field(colorsField).get(match[0])
+    const line = view.state.doc.lineAt(from)
+    const comment = line.text.indexOf('//')
+    if (color && (comment < 0 || from - line.from < comment)) add(from, to, stateMark(color))
+  },
+})
+// Highest precedence puts these marks inside the syntax highlighting, so their colour wins.
+const stateColorsPlugin = Prec.highest(
+  ViewPlugin.fromClass(
+    class {
+      decorations: DecorationSet
+      constructor(view: EditorView) {
+        this.decorations = stateNames.createDeco(view)
+      }
+      update(u: ViewUpdate) {
+        const recolor = u.transactions.some((tr) => tr.effects.some((e) => e.is(setColors)))
+        this.decorations = recolor
+          ? stateNames.createDeco(u.view)
+          : stateNames.updateDeco(u, this.decorations)
+      }
+    },
+    { decorations: (p) => p.decorations },
+  ),
+)
+
 interface Props {
   value: string
   onChange: (text: string) => void
@@ -110,6 +153,8 @@ interface Props {
   errors: ParseError[]
   /** Fill the parent's height instead of growing with the text. */
   fill?: boolean
+  /** Colour of each state name, as in the state diagram. */
+  colors?: Map<string, string>
 }
 
 // Fills its panel (the box it is mounted in is sized by the panel), scrolling a long description.
@@ -118,7 +163,15 @@ const fillTheme = EditorView.theme({
   '.cm-content, .cm-gutter': { minHeight: '100%' },
 })
 
-export function Editor({ value, onChange, onLoad, activeLine: active, errors, fill }: Props) {
+export function Editor({
+  value,
+  onChange,
+  onLoad,
+  activeLine: active,
+  errors,
+  fill,
+  colors,
+}: Props) {
   const fillRef = useRef(fill)
   const host = useRef<HTMLDivElement>(null)
   const view = useRef<EditorView | null>(null)
@@ -139,6 +192,8 @@ export function Editor({ value, onChange, onLoad, activeLine: active, errors, fi
       fillRef.current ? Prec.highest(fillTheme) : [],
       syntaxHighlighting(highlight),
       marks,
+      colorsField,
+      stateColorsPlugin,
       EditorView.lineWrapping,
       keymap.of([
         { key: 'Mod-s', preventDefault: true, run: () => (handlers.current.onLoad(), true) },
@@ -170,6 +225,10 @@ export function Editor({ value, onChange, onLoad, activeLine: active, errors, fi
       effects: setMarks.of({ active: active ?? null, errors: errors.map((e) => e.line) }),
     })
   }, [active, errors, value])
+
+  useEffect(() => {
+    view.current?.dispatch({ effects: setColors.of(colors ?? new Map()) })
+  }, [colors])
 
   return (
     <div className={cn(fill && 'flex min-h-0 flex-1 flex-col')}>

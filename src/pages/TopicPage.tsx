@@ -5,6 +5,7 @@ import { useSearchParams } from 'react-router'
 import { CompTree } from '@/components/CompTree'
 import { Controls } from '@/components/Controls'
 import { Editor } from '@/components/Editor'
+import { nameColors } from '@/lib/stateColors'
 import { SameProblem } from '@/components/SameProblem'
 import { Prose } from '@/components/Prose'
 import { Button } from '@/components/ui/button'
@@ -55,6 +56,7 @@ export function TopicPage({ topic, theme, onToggleTheme }: Props) {
   const loaded = useMemo(() => parse(entry.text), [entry.text])
   const machine = loaded.machine
   const preset = topic.presets.find((p) => p.id === entry.id)
+  const colors = useMemo(() => (machine ? nameColors(machine) : undefined), [machine])
 
   // Editor draft; starts over whenever another machine is opened or loaded.
   const [draft, setDraft] = useState({ key: '', text: '', errors: [] as ParseError[] })
@@ -274,6 +276,7 @@ export function TopicPage({ topic, theme, onToggleTheme }: Props) {
         activeLine={!dirty ? frame?.via?.rule.line : undefined}
         errors={draft.errors}
         fill={wide}
+        colors={colors}
       />
     </>
   )
