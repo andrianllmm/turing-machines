@@ -21,58 +21,34 @@ function Explain() {
   return (
     <>
       <section>
-        <h2>What&apos;s going on?</h2>
-        <p>
-          This tape is <b>semi-infinite</b> (one-sided): it starts at the cell where the input
-          begins, drawn with a thick wall, and goes on forever to the right only.
-        </p>
-        <ul>
-          <li>The head starts on the first cell, the first input symbol.</li>
-          <li>
-            Moving <Tex>L</Tex> from the first cell has nowhere to go. The head falls off and the
-            machine halts and rejects.
-          </li>
-          <li>Everything else works exactly as on the usual two-way tape.</li>
-        </ul>
-        <p>
-          Compare the two shift-right machines. The first writes its new 0 to the left of the
-          number, which is fine on a two-way tape but impossible here. The one-pass version carries
-          each bit one cell right instead and never looks left of where it started.
-        </p>
-        <Note>
-          A machine that needs to know where the tape ends can mark the first cell with its own
-          symbol, as the increment example does with a and b.
-        </Note>
-      </section>
-      <section>
         <h2>Definition</h2>
-        <p>The same 7-tuple as a Turing machine:</p>
         <Tex block>{'M = (Q, \\Sigma, \\Gamma, \\delta, q_0, B, F)'}</Tex>
         <DefTable
           rows={[
-            [
-              '\\delta',
-              <>
-                <Tex>{'\\delta(q, X) = (p, Y, D)'}</Tex>, <Tex>{'D \\in \\{L, R\\}'}</Tex>, but no
-                move left of cell 1
-              </>,
-            ],
-            ['B', 'blank; every cell right of the input'],
+            ['\\delta', 'δ(q, X) = (p, Y, D), D ∈ {L, R}, never left of cell 1'],
+            ['\\text{rest}', 'as in a Turing machine'],
           ]}
         />
         <h3>Facts</h3>
         <ul>
-          <li>
-            A one-sided tape accepts the same languages as a two-way tape: it is one of the Turing
-            machine <b>extensions</b> that changes how a machine is built, not what it can do.
-          </li>
-          <li>
-            To simulate a two-way tape, fold it in half: a 2-track one-sided tape keeps cells 0, 1,
-            2, … on the upper track and −1, −2, … on the lower one, with the state remembering which
-            half the head is in.
-          </li>
-          <li>The other direction is easy: a two-way tape can simply ignore its left half.</li>
+          <li>Same languages as a two-way tape.</li>
+          <li>Simulate a two-way tape by folding it: 2 tracks, cells ≥ 0 above, &lt; 0 below.</li>
         </ul>
+      </section>
+      <section>
+        <h2>How it works</h2>
+        <ul>
+          <li>The tape starts at the input (the thick wall) and goes right forever.</li>
+          <li>
+            Moving <Tex>L</Tex> off the first cell: the head falls off and the machine rejects.
+          </li>
+          <li>Otherwise it is an ordinary TM.</li>
+          <li>
+            Compare the two shift-rights: the first writes left of the input and falls off; the
+            one-pass version never looks left.
+          </li>
+        </ul>
+        <Note>Need to find the start? Mark the first cell, as increment does with a and b.</Note>
       </section>
       <MakeYourOwn
         header={
