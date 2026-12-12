@@ -91,4 +91,97 @@ final: qf
       },
     },
   },
+  {
+    id: 'mt-0n1n',
+    problem: '0n1n',
+    title: '0ⁿ1ⁿ',
+    summary:
+      'Accepts 0ⁿ1ⁿ, n > 0: the input stays on track 1, the crossing-off marks go on track 2',
+    text: `name: 0ⁿ1ⁿ
+model: multitrack
+tracks: 2
+sigma: 0 1
+input: 0011
+start: q0
+final: qf
+
+// Each cell is a column [symbol, mark]. Marking never overwrites the input.
+// q0: mark the leftmost unmarked 0
+δ(q0, [0, B]) = (q1, [0, X], SR)
+// q1: find the leftmost unmarked 1, mark it
+δ(q1, [0, B]) = (q1, [0, B], SR)
+δ(q1, [1, X]) = (q1, [1, X], SR)
+δ(q1, [1, B]) = (q2, [1, X], SL)
+// q2: walk back to the last marked 0
+δ(q2, [1, X]) = (q2, [1, X], SL)
+δ(q2, [0, B]) = (q2, [0, B], SL)
+δ(q2, [0, X]) = (q0, [0, X], SR)
+// No unmarked 0 left: q3 checks that every 1 is marked
+δ(q0, [1, X]) = (q3, [1, X], SR)
+δ(q3, [1, X]) = (q3, [1, X], SR)
+δ(q3, [B, B]) = (qf, [B, B], SL)
+`,
+    samples: [
+      { input: '0011', expect: 'accept' },
+      { input: '0111', expect: 'reject' },
+      { input: '0101', expect: 'reject' },
+    ],
+    test: {
+      alphabet: ['0', '1'],
+      maxLen: 10,
+      toInput: (w) => [w, ''],
+      accepts: (w) => /^0+1+$/.test(w) && w.split('0').length === w.split('1').length,
+    },
+  },
+  {
+    id: 'mt-palindrome',
+    problem: 'palindrome',
+    title: 'Palindromes',
+    summary:
+      'Accepts palindromes over {0, 1}, ε included: marks on track 2, so the input is still there at the end',
+    text: `name: Palindromes
+model: multitrack
+tracks: 2
+sigma: 0 1
+input: 0110
+start: q0
+final: qf
+
+// Each cell is a column [symbol, mark].
+// q0: mark the leftmost unmarked symbol; q1 remembers a 0, q2 a 1
+δ(q0, [0, B]) = (q1, [0, X], SR)
+δ(q0, [1, B]) = (q2, [1, X], SR)
+// Nothing unmarked left (or nothing at all): every symbol was matched
+δ(q0, [0, X]) = (qf, [0, X], SR)
+δ(q0, [1, X]) = (qf, [1, X], SR)
+δ(q0, [B, B]) = (qf, [B, B], SR)
+// q1, q2: walk right to the last unmarked symbol
+${['q1', 'q2'].map((q) => ['0', '1'].map((x) => `δ(${q}, [${x}, B]) = (${q}, [${x}, B], SR)`).join('\n')).join('\n')}
+δ(q1, [B, B]) = (q3, [B, B], SL)
+δ(q2, [B, B]) = (q4, [B, B], SL)
+${['0', '1'].map((x) => `δ(q1, [${x}, X]) = (q3, [${x}, X], SL)\nδ(q2, [${x}, X]) = (q4, [${x}, X], SL)`).join('\n')}
+// q3, q4: it must match; mark it
+δ(q3, [0, B]) = (q5, [0, X], SL)
+δ(q4, [1, B]) = (q5, [1, X], SL)
+// Already marked: the remembered symbol was the middle of an odd palindrome
+${['0', '1'].map((x) => `δ(q3, [${x}, X]) = (qf, [${x}, X], SR)\nδ(q4, [${x}, X]) = (qf, [${x}, X], SR)`).join('\n')}
+// q5: walk back to the last marked symbol on the left
+δ(q5, [0, B]) = (q5, [0, B], SL)
+δ(q5, [1, B]) = (q5, [1, B], SL)
+δ(q5, [0, X]) = (q0, [0, X], SR)
+δ(q5, [1, X]) = (q0, [1, X], SR)
+`,
+    samples: [
+      { input: 'ε', expect: 'accept' },
+      { input: '0110', expect: 'accept' },
+      { input: '10101', expect: 'accept' },
+      { input: '0100', expect: 'reject' },
+    ],
+    test: {
+      alphabet: ['0', '1'],
+      maxLen: 10,
+      toInput: (w) => [w, ''],
+      accepts: (w) => w === [...w].reverse().join(''),
+    },
+  },
 ]
