@@ -1,8 +1,15 @@
-import { expect, test } from '@playwright/test'
+import { expect, type Page, test } from '@playwright/test'
+
+/** Run to the end; a machine whose first move already halts has nothing to run. */
+async function toEnd(page: Page) {
+  const end = page.getByRole('button', { name: 'To end' })
+  if (await end.isEnabled()) await end.click()
+}
 
 /** Each page: route, a sample it accepts and one it rejects (or a halting sample for computers). */
-const PAGES: { route: string; accept: string; reject?: string }[] = [
+const PAGES: { route: string; accept?: string; reject?: string }[] = [
   { route: 'lba', accept: 'aabbcc', reject: 'aabbc' },
+  { route: 'semi-infinite', reject: '1011' },
 ]
 
 for (const p of PAGES) {
@@ -11,16 +18,17 @@ for (const p of PAGES) {
       await page.goto('./#/' + p.route)
     })
 
-    test(`accepts ${p.accept}`, async ({ page }) => {
-      await page.getByRole('button', { name: p.accept, exact: true }).click()
-      await page.getByRole('button', { name: 'To end' }).click()
-      await expect(page.getByRole('status')).toContainText('Accepted')
-    })
+    if (p.accept)
+      test(`accepts ${p.accept}`, async ({ page }) => {
+        await page.getByRole('button', { name: p.accept!, exact: true }).click()
+        await toEnd(page)
+        await expect(page.getByRole('status')).toContainText('Accepted')
+      })
 
     if (p.reject)
       test(`rejects ${p.reject}`, async ({ page }) => {
         await page.getByRole('button', { name: p.reject, exact: true }).click()
-        await page.getByRole('button', { name: 'To end' }).click()
+        await toEnd(page)
         await expect(page.getByRole('status')).toContainText('Rejected')
       })
   })
