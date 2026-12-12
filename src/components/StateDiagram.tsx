@@ -106,12 +106,12 @@ function layout(m: Machine, edges: Edge[]): Node[] {
 }
 
 function bounds(nodes: Node[]) {
-  const pad = 120
+  const pad = 140
   const xs = nodes.map((n) => n.x!)
   const ys = nodes.map((n) => n.y!)
   const x0 = Math.min(...xs) - pad
   const y0 = Math.min(...ys) - pad - 40
-  return { x: x0, y: y0, w: Math.max(...xs) - x0 + pad, h: Math.max(...ys) - y0 + pad - 20 }
+  return { x: x0, y: y0, w: Math.max(...xs) - x0 + pad, h: Math.max(...ys) - y0 + pad + 40 }
 }
 
 interface Props {
@@ -236,12 +236,29 @@ export function StateDiagram({ machine: m, current, last }: Props) {
           let lx: number
           let ly: number
           let anchorBottom = true
+          // Beside a mostly vertical edge, labels extend sideways, away from it.
+          let side: 'start' | 'end' | null = null
           if (e.from === e.to) {
+            // Point the loop away from the state's neighbours.
+            let vx = 0
+            let vy = 0
+            for (const o of edges) {
+              const other = o.from === e.from ? o.to : o.to === e.from ? o.from : null
+              if (!other || other === e.from) continue
+              const q = pos.get(other)!
+              const l = Math.hypot(q.x! - a.x!, q.y! - a.y!) || 1
+              vx += (q.x! - a.x!) / l
+              vy += (q.y! - a.y!) / l
+            }
+            // Above the state, unless its neighbours are mostly above it.
+            const up = vy > -0.5 * Math.max(1, Math.abs(vx))
+            const k = up ? -1 : 1
             const x = a.x!
-            const y = a.y! - a.r
-            d = `M${x - a.r * 0.55} ${y + 6} C${x - a.r * 1.5} ${y - 70} ${x + a.r * 1.5} ${y - 70} ${x + a.r * 0.55} ${y + 6}`
+            const y = a.y! + k * a.r
+            d = `M${x - a.r * 0.55} ${y - k * 6} C${x - a.r * 1.5} ${y + k * 70} ${x + a.r * 1.5} ${y + k * 70} ${x + a.r * 0.55} ${y - k * 6}`
             lx = x
-            ly = y - 62
+            ly = y + k * 62
+            anchorBottom = up
           } else {
             const dx = b.x! - a.x!
             const dy = b.y! - a.y!
@@ -261,10 +278,18 @@ export function StateDiagram({ machine: m, current, last }: Props) {
             lx = (sx + ex) / 2 + nx * bend
             ly = (sy + ey) / 2 + ny * bend
             anchorBottom = ny <= 0 || bend === 0
-            if (bend === 0) ly -= 8
+            if (Math.abs(ny) < 0.5) {
+              const right = bend ? nx > 0 : true
+              side = right ? 'start' : 'end'
+              lx += right ? 8 : -8
+            } else if (bend === 0) ly -= 8
           }
           const lineH = 15
-          const top = anchorBottom ? ly - (lines.length - 1) * lineH : ly + lineH
+          const top = side
+            ? ly - ((lines.length - 1) * lineH) / 2 + 4
+            : anchorBottom
+              ? ly - (lines.length - 1) * lineH
+              : ly + lineH
           return (
             <g key={e.from + '>' + e.to}>
               <path
@@ -278,7 +303,7 @@ export function StateDiagram({ machine: m, current, last }: Props) {
                 className="fill-muted-foreground stroke-background font-mono text-xs [paint-order:stroke] [stroke-linejoin:round] [stroke-width:4px]"
                 x={lx}
                 y={top}
-                textAnchor="middle"
+                textAnchor={side ?? 'middle'}
               >
                 {lines.map((l, i) => (
                   <tspan
