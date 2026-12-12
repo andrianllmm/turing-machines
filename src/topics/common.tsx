@@ -1,3 +1,5 @@
+import { Tex } from '@/components/Tex'
+
 /** How to write a machine, with the rule shape for this model. */
 export function MakeYourOwn({
   header,
@@ -94,4 +96,22 @@ export function Tips() {
 
 export function Note({ children }: { children: React.ReactNode }) {
   return <p className="rounded-r-md border-l-3 border-head bg-muted px-3 py-2">{children}</p>
+}
+
+/** Definition table: a symbol (LaTeX) and what it means. */
+export function DefTable({ rows }: { rows: [string, React.ReactNode][] }) {
+  return (
+    <table>
+      <tbody>
+        {rows.map(([sym, text]) => (
+          <tr key={sym}>
+            <td className="whitespace-nowrap">
+              <Tex>{sym}</Tex>
+            </td>
+            <td>{text}</td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  )
 }
