@@ -9,7 +9,7 @@ import {
   type SimulationNodeDatum,
 } from 'd3-force'
 import { select } from 'd3-selection'
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { edgeLabel } from '@/engine/format'
 import type { Action, Machine, Rule } from '@/engine/types'
 import { SvgMarkerText } from './Symbol'
@@ -142,6 +142,25 @@ export function StateDiagram({ machine: m, current, last }: Props) {
     setView(bounds(n))
   }
   const svg = useRef<SVGSVGElement>(null)
+  const content = useRef<SVGGElement>(null)
+  const dragging = useRef(false)
+  // Fit the view to everything drawn, labels included (not while a state is being dragged).
+  const fit = () => {
+    const g = content.current
+    if (!g || dragging.current) return
+    const b = g.getBBox()
+    const next = { x: b.x - 16, y: b.y - 16, w: b.width + 32, h: b.height + 32 }
+    setView((v) =>
+      Math.abs(v.x - next.x) +
+        Math.abs(v.y - next.y) +
+        Math.abs(v.w - next.w) +
+        Math.abs(v.h - next.h) >
+      2
+        ? next
+        : v,
+    )
+  }
+  useLayoutEffect(fit, [nodes, m])
   const wrap = useRef<HTMLDivElement>(null)
   const [width, setWidth] = useState(900)
   useEffect(() => {
@@ -174,7 +193,11 @@ export function StateDiagram({ machine: m, current, last }: Props) {
           ns.map((n) => (n.id === id ? { ...n, x: p.x, y: p.y, fx: p.x, fy: p.y } : n)),
         )
       })
-      .on('end', () => setNodes((ns) => (setView(bounds(ns)), ns)))
+      .on('start', () => (dragging.current = true))
+      .on('end', () => {
+        dragging.current = false
+        fit()
+      })
     select(el).selectAll<SVGGElement, unknown>('g[data-id]').call(behaviour)
   }, [nodes.length, m])
 
@@ -194,176 +217,182 @@ export function StateDiagram({ machine: m, current, last }: Props) {
         role="img"
         aria-label={`State diagram with ${m.states.length} states; current state ${current}`}
       >
-        <defs>
-          <marker
-            id="arrow"
-            viewBox="0 0 10 10"
-            refX="9"
-            refY="5"
-            markerWidth="7"
-            markerHeight="7"
-            orient="auto-start-reverse"
-          >
-            <path d="M0 0L10 5L0 10z" className="fill-edge" />
-          </marker>
-          <marker
-            id="arrow-hot"
-            viewBox="0 0 10 10"
-            refX="9"
-            refY="5"
-            markerWidth="7"
-            markerHeight="7"
-            orient="auto-start-reverse"
-          >
-            <path d="M0 0L10 5L0 10z" className="fill-head" />
-          </marker>
-        </defs>
-
-        {edges.map((e) => {
-          const a = pos.get(e.from)!
-          const b = pos.get(e.to)!
-          const hot = isLast(e)
-          const shown = e.labels.slice(0, e.labels.length > MAX_LINES ? MAX_LINES - 1 : MAX_LINES)
-          const more = e.labels.length - shown.length
-          const lines = [
-            ...shown.map((l) => ({
-              text: l.text,
-              hot: hot && l.rule === last!.rule && l.action === last!.action,
-            })),
-            ...(more > 0 ? [{ text: `+${more} more`, hot: false }] : []),
-          ]
-          let d: string
-          let lx: number
-          let ly: number
-          let anchorBottom = true
-          // Beside a mostly vertical edge, labels extend sideways, away from it.
-          let side: 'start' | 'end' | null = null
-          if (e.from === e.to) {
-            // Point the loop away from the state's neighbours.
-            let vx = 0
-            let vy = 0
-            for (const o of edges) {
-              const other = o.from === e.from ? o.to : o.to === e.from ? o.from : null
-              if (!other || other === e.from) continue
-              const q = pos.get(other)!
-              const l = Math.hypot(q.x! - a.x!, q.y! - a.y!) || 1
-              vx += (q.x! - a.x!) / l
-              vy += (q.y! - a.y!) / l
-            }
-            // Above the state, unless its neighbours are mostly above it.
-            const up = vy > -0.5 * Math.max(1, Math.abs(vx))
-            const k = up ? -1 : 1
-            const x = a.x!
-            const y = a.y! + k * a.r
-            d = `M${x - a.r * 0.55} ${y - k * 6} C${x - a.r * 1.5} ${y + k * 70} ${x + a.r * 1.5} ${y + k * 70} ${x + a.r * 0.55} ${y - k * 6}`
-            lx = x
-            ly = y + k * 62
-            anchorBottom = up
-          } else {
-            const dx = b.x! - a.x!
-            const dy = b.y! - a.y!
-            const len = Math.hypot(dx, dy) || 1
-            const ux = dx / len
-            const uy = dy / len
-            const bend = hasReverse(e) ? 48 : 0
-            const nx = -uy
-            const ny = ux
-            const sx = a.x! + ux * a.r + nx * bend * 0.35
-            const sy = a.y! + uy * a.r + ny * bend * 0.35
-            const ex = b.x! - ux * (b.r + 3) + nx * bend * 0.35
-            const ey = b.y! - uy * (b.r + 3) + ny * bend * 0.35
-            const cx = (a.x! + b.x!) / 2 + nx * bend * 2
-            const cy = (a.y! + b.y!) / 2 + ny * bend * 2
-            d = `M${sx} ${sy} Q${cx} ${cy} ${ex} ${ey}`
-            lx = (sx + ex) / 2 + nx * bend
-            ly = (sy + ey) / 2 + ny * bend
-            anchorBottom = ny <= 0 || bend === 0
-            if (Math.abs(ny) < 0.5) {
-              const right = bend ? nx > 0 : true
-              side = right ? 'start' : 'end'
-              lx += right ? 8 : -8
-            } else if (bend === 0) ly -= 8
-          }
-          const lineH = 15
-          const top = side
-            ? ly - ((lines.length - 1) * lineH) / 2 + 4
-            : anchorBottom
-              ? ly - (lines.length - 1) * lineH
-              : ly + lineH
-          return (
-            <g key={e.from + '>' + e.to}>
-              <path
-                d={d}
-                className={
-                  hot ? 'fill-none stroke-head stroke-3' : 'fill-none stroke-edge stroke-[1.6]'
-                }
-                markerEnd={hot ? 'url(#arrow-hot)' : 'url(#arrow)'}
-              />
-              <text
-                className="fill-muted-foreground stroke-background font-mono text-xs [paint-order:stroke] [stroke-linejoin:round] [stroke-width:4px]"
-                x={lx}
-                y={top}
-                textAnchor={side ?? 'middle'}
-              >
-                {lines.map((l, i) => (
-                  <tspan
-                    key={i}
-                    x={lx}
-                    dy={i === 0 ? 0 : lineH}
-                    className={l.hot ? 'fill-head-ink font-bold' : undefined}
-                  >
-                    <SvgMarkerText text={l.text} />
-                  </tspan>
-                ))}
-              </text>
-            </g>
-          )
-        })}
-
-        {(() => {
-          const st = pos.get(m.start)
-          if (!st) return null
-          return (
-            <path
-              d={`M${st.x! - st.r - 46} ${st.y!} L${st.x! - st.r - 4} ${st.y!}`}
-              className={'fill-none stroke-edge stroke-[1.6]'}
-              markerEnd="url(#arrow)"
-            />
-          )
-        })()}
-
-        {nodes.map((n) => {
-          const cur = n.id === current
-          return (
-            <g
-              key={n.id}
-              data-id={n.id}
-              className="cursor-grab active:cursor-grabbing"
-              transform={`translate(${n.x} ${n.y})`}
-              onDoubleClick={() =>
-                setNodes((ns) => ns.map((o) => (o.id === n.id ? { ...o, fx: null, fy: null } : o)))
-              }
+        <g ref={content}>
+          <defs>
+            <marker
+              id="arrow"
+              viewBox="0 0 10 10"
+              refX="9"
+              refY="5"
+              markerWidth="7"
+              markerHeight="7"
+              orient="auto-start-reverse"
             >
-              {cur && <circle r={n.r + 7} className="fill-none stroke-head stroke-5" />}
-              <circle
-                r={n.r}
-                fill={n.color}
-                className={
-                  n.fx != null ? 'stroke-foreground stroke-[1.5] [stroke-dasharray:3_3]' : undefined
-                }
+              <path d="M0 0L10 5L0 10z" className="fill-edge" />
+            </marker>
+            <marker
+              id="arrow-hot"
+              viewBox="0 0 10 10"
+              refX="9"
+              refY="5"
+              markerWidth="7"
+              markerHeight="7"
+              orient="auto-start-reverse"
+            >
+              <path d="M0 0L10 5L0 10z" className="fill-head" />
+            </marker>
+          </defs>
+
+          {edges.map((e) => {
+            const a = pos.get(e.from)!
+            const b = pos.get(e.to)!
+            const hot = isLast(e)
+            const shown = e.labels.slice(0, e.labels.length > MAX_LINES ? MAX_LINES - 1 : MAX_LINES)
+            const more = e.labels.length - shown.length
+            const lines = [
+              ...shown.map((l) => ({
+                text: l.text,
+                hot: hot && l.rule === last!.rule && l.action === last!.action,
+              })),
+              ...(more > 0 ? [{ text: `+${more} more`, hot: false }] : []),
+            ]
+            let d: string
+            let lx: number
+            let ly: number
+            let anchorBottom = true
+            // Beside a mostly vertical edge, labels extend sideways, away from it.
+            let side: 'start' | 'end' | null = null
+            if (e.from === e.to) {
+              // Point the loop away from the state's neighbours.
+              let vx = 0
+              let vy = 0
+              for (const o of edges) {
+                const other = o.from === e.from ? o.to : o.to === e.from ? o.from : null
+                if (!other || other === e.from) continue
+                const q = pos.get(other)!
+                const l = Math.hypot(q.x! - a.x!, q.y! - a.y!) || 1
+                vx += (q.x! - a.x!) / l
+                vy += (q.y! - a.y!) / l
+              }
+              // Above the state, unless its neighbours are mostly above it.
+              const up = vy > -0.5 * Math.max(1, Math.abs(vx))
+              const k = up ? -1 : 1
+              const x = a.x!
+              const y = a.y! + k * a.r
+              d = `M${x - a.r * 0.55} ${y - k * 6} C${x - a.r * 1.5} ${y + k * 70} ${x + a.r * 1.5} ${y + k * 70} ${x + a.r * 0.55} ${y - k * 6}`
+              lx = x
+              ly = y + k * 62
+              anchorBottom = up
+            } else {
+              const dx = b.x! - a.x!
+              const dy = b.y! - a.y!
+              const len = Math.hypot(dx, dy) || 1
+              const ux = dx / len
+              const uy = dy / len
+              const bend = hasReverse(e) ? 48 : 0
+              const nx = -uy
+              const ny = ux
+              const sx = a.x! + ux * a.r + nx * bend * 0.35
+              const sy = a.y! + uy * a.r + ny * bend * 0.35
+              const ex = b.x! - ux * (b.r + 3) + nx * bend * 0.35
+              const ey = b.y! - uy * (b.r + 3) + ny * bend * 0.35
+              const cx = (a.x! + b.x!) / 2 + nx * bend * 2
+              const cy = (a.y! + b.y!) / 2 + ny * bend * 2
+              d = `M${sx} ${sy} Q${cx} ${cy} ${ex} ${ey}`
+              lx = (sx + ex) / 2 + nx * bend
+              ly = (sy + ey) / 2 + ny * bend
+              anchorBottom = ny <= 0 || bend === 0
+              if (Math.abs(ny) < 0.5) {
+                const right = bend ? nx > 0 : true
+                side = right ? 'start' : 'end'
+                lx += right ? 8 : -8
+              } else if (bend === 0) ly -= 8
+            }
+            const lineH = 15
+            const top = side
+              ? ly - ((lines.length - 1) * lineH) / 2 + 4
+              : anchorBottom
+                ? ly - (lines.length - 1) * lineH
+                : ly + lineH
+            return (
+              <g key={e.from + '>' + e.to}>
+                <path
+                  d={d}
+                  className={
+                    hot ? 'fill-none stroke-head stroke-3' : 'fill-none stroke-edge stroke-[1.6]'
+                  }
+                  markerEnd={hot ? 'url(#arrow-hot)' : 'url(#arrow)'}
+                />
+                <text
+                  className="fill-muted-foreground stroke-background font-mono text-xs [paint-order:stroke] [stroke-linejoin:round] [stroke-width:4px]"
+                  x={lx}
+                  y={top}
+                  textAnchor={side ?? 'middle'}
+                >
+                  {lines.map((l, i) => (
+                    <tspan
+                      key={i}
+                      x={lx}
+                      dy={i === 0 ? 0 : lineH}
+                      className={l.hot ? 'fill-head-ink font-bold' : undefined}
+                    >
+                      <SvgMarkerText text={l.text} />
+                    </tspan>
+                  ))}
+                </text>
+              </g>
+            )
+          })}
+
+          {(() => {
+            const st = pos.get(m.start)
+            if (!st) return null
+            return (
+              <path
+                d={`M${st.x! - st.r - 46} ${st.y!} L${st.x! - st.r - 4} ${st.y!}`}
+                className={'fill-none stroke-edge stroke-[1.6]'}
+                markerEnd="url(#arrow)"
               />
-              {n.final && <circle r={n.r - 5} className="fill-none stroke-white stroke-[1.6]" />}
-              <text
-                className="pointer-events-none fill-white font-mono"
-                textAnchor="middle"
-                dy="0.35em"
-                fontSize={n.id.length > 6 ? 12 : 15}
+            )
+          })()}
+
+          {nodes.map((n) => {
+            const cur = n.id === current
+            return (
+              <g
+                key={n.id}
+                data-id={n.id}
+                className="cursor-grab active:cursor-grabbing"
+                transform={`translate(${n.x} ${n.y})`}
+                onDoubleClick={() =>
+                  setNodes((ns) =>
+                    ns.map((o) => (o.id === n.id ? { ...o, fx: null, fy: null } : o)),
+                  )
+                }
               >
-                {n.id}
-              </text>
-            </g>
-          )
-        })}
+                {cur && <circle r={n.r + 7} className="fill-none stroke-head stroke-5" />}
+                <circle
+                  r={n.r}
+                  fill={n.color}
+                  className={
+                    n.fx != null
+                      ? 'stroke-foreground stroke-[1.5] [stroke-dasharray:3_3]'
+                      : undefined
+                  }
+                />
+                {n.final && <circle r={n.r - 5} className="fill-none stroke-white stroke-[1.6]" />}
+                <text
+                  className="pointer-events-none fill-white font-mono"
+                  textAnchor="middle"
+                  dy="0.35em"
+                  fontSize={n.id.length > 6 ? 12 : 15}
+                >
+                  {n.id}
+                </text>
+              </g>
+            )
+          })}
+        </g>
       </svg>
     </div>
   )
