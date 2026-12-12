@@ -1,0 +1,320 @@
+import { drag } from 'd3-drag'
+import {
+  forceCollide,
+  forceLink,
+  forceManyBody,
+  forceSimulation,
+  forceX,
+  forceY,
+  type SimulationNodeDatum,
+} from 'd3-force'
+import { select } from 'd3-selection'
+import { useEffect, useMemo, useRef, useState } from 'react'
+import { edgeLabel } from '@/engine/format'
+import type { Action, Machine, Rule } from '@/engine/types'
+
+const PALETTE = [
+  '#3b7dd8',
+  '#e0701a',
+  '#2a8a50',
+  '#8e44ad',
+  '#c0392b',
+  '#16a085',
+  '#b7950b',
+  '#5d6d7e',
+]
+const MAX_LINES = 6
+
+interface Node extends SimulationNodeDatum {
+  id: string
+  r: number
+  color: string
+  final: boolean
+}
+
+interface Edge {
+  from: string
+  to: string
+  labels: { text: string; rule: Rule; action: Action }[]
+}
+
+function radius(id: string) {
+  return Math.max(24, id.length * 4.6 + 10)
+}
+
+/** Colour states by subroutine when there are any, otherwise one colour each. */
+function colors(m: Machine): Map<string, string> {
+  const groups = [...new Set(m.states.map((q) => q.group).filter(Boolean))] as string[]
+  const out = new Map<string, string>()
+  m.states.forEach((q, i) => {
+    const c = groups.length
+      ? q.group
+        ? PALETTE[(groups.indexOf(q.group) + 1) % PALETTE.length]
+        : PALETTE[0]
+      : PALETTE[i % PALETTE.length]
+    out.set(q.id, c)
+  })
+  return out
+}
+
+function layout(m: Machine, edges: Edge[]): Node[] {
+  const c = colors(m)
+  // Seed left to right in breadth-first order from the start state.
+  const order: string[] = [m.start]
+  for (let i = 0; i < order.length; i++)
+    for (const e of edges) if (e.from === order[i] && !order.includes(e.to)) order.push(e.to)
+  for (const q of m.states) if (!order.includes(q.id)) order.push(q.id)
+  const nodes: Node[] = order.map((id, i) => ({
+    id,
+    r: radius(id),
+    color: c.get(id) ?? PALETTE[0],
+    final: m.final.includes(id),
+    x: i * 170,
+    y: (i % 2) * 40 - 20,
+  }))
+  const links = edges.filter((e) => e.from !== e.to).map((e) => ({ source: e.from, target: e.to }))
+  const sim = forceSimulation(nodes)
+    .force(
+      'link',
+      forceLink<Node, { source: string; target: string }>(links)
+        .id((n) => n.id)
+        .distance(170)
+        .strength(0.4),
+    )
+    .force('charge', forceManyBody().strength(-900))
+    .force('x', forceX<Node>((_, i) => i * 150).strength(0.08))
+    .force('y', forceY(0).strength(0.12))
+    .force(
+      'collide',
+      forceCollide<Node>((n) => n.r + 40),
+    )
+    .stop()
+  for (let i = 0; i < 300; i++) sim.tick()
+  return nodes
+}
+
+function bounds(nodes: Node[]) {
+  const pad = 120
+  const xs = nodes.map((n) => n.x!)
+  const ys = nodes.map((n) => n.y!)
+  const x0 = Math.min(...xs) - pad
+  const y0 = Math.min(...ys) - pad - 40
+  return { x: x0, y: y0, w: Math.max(...xs) - x0 + pad, h: Math.max(...ys) - y0 + pad - 20 }
+}
+
+interface Props {
+  machine: Machine
+  current: string
+  last?: { rule: Rule; action: Action }
+}
+
+/** Force-directed state diagram. Drag a state to pin it; double-click to release it. */
+export function StateDiagram({ machine: m, current, last }: Props) {
+  const edges = useMemo(() => {
+    const map = new Map<string, Edge>()
+    for (const r of m.rules)
+      for (const a of r.actions) {
+        const k = r.from + '\u0000' + a.to
+        if (!map.has(k)) map.set(k, { from: r.from, to: a.to, labels: [] })
+        map.get(k)!.labels.push({ text: edgeLabel(m, r.read, a), rule: r, action: a })
+      }
+    return [...map.values()]
+  }, [m])
+  const [nodes, setNodes] = useState<Node[]>(() => layout(m, edges))
+  const [view, setView] = useState(() => bounds(nodes))
+  const [forMachine, setForMachine] = useState(m)
+  if (forMachine !== m) {
+    const n = layout(m, edges)
+    setForMachine(m)
+    setNodes(n)
+    setView(bounds(n))
+  }
+  const svg = useRef<SVGSVGElement>(null)
+
+  useEffect(() => {
+    if (!svg.current) return
+    const el = svg.current
+    const toSvg = (ev: { sourceEvent: MouseEvent | TouchEvent }) => {
+      const pt = el.createSVGPoint()
+      const src = 'touches' in ev.sourceEvent ? ev.sourceEvent.touches[0] : ev.sourceEvent
+      if (!src) return null
+      pt.x = src.clientX
+      pt.y = src.clientY
+      return pt.matrixTransform(el.getScreenCTM()!.inverse())
+    }
+    const behaviour = drag<SVGGElement, unknown>()
+      .on('drag', function (ev) {
+        const p = toSvg(ev)
+        const id = this.dataset.id
+        if (!p || !id) return
+        setNodes((ns) =>
+          ns.map((n) => (n.id === id ? { ...n, x: p.x, y: p.y, fx: p.x, fy: p.y } : n)),
+        )
+      })
+      .on('end', () => setNodes((ns) => (setView(bounds(ns)), ns)))
+    select(el).selectAll<SVGGElement, unknown>('g[data-id]').call(behaviour)
+  }, [nodes.length, m])
+
+  const pos = new Map(nodes.map((n) => [n.id, n]))
+  const hasReverse = (e: Edge) =>
+    edges.some((o) => o.from === e.to && o.to === e.from && o.from !== o.to)
+  const isLast = (e: Edge) => !!last && last.rule.from === e.from && last.action.to === e.to
+
+  return (
+    <div className="my-1.5 h-[clamp(260px,42vh,420px)]">
+      <svg
+        ref={svg}
+        className="size-full overflow-visible select-none"
+        viewBox={`${view.x} ${view.y} ${view.w} ${view.h}`}
+        role="img"
+        aria-label={`State diagram with ${m.states.length} states; current state ${current}`}
+      >
+        <defs>
+          <marker
+            id="arrow"
+            viewBox="0 0 10 10"
+            refX="9"
+            refY="5"
+            markerWidth="7"
+            markerHeight="7"
+            orient="auto-start-reverse"
+          >
+            <path d="M0 0L10 5L0 10z" className="fill-edge" />
+          </marker>
+          <marker
+            id="arrow-hot"
+            viewBox="0 0 10 10"
+            refX="9"
+            refY="5"
+            markerWidth="7"
+            markerHeight="7"
+            orient="auto-start-reverse"
+          >
+            <path d="M0 0L10 5L0 10z" className="fill-head" />
+          </marker>
+        </defs>
+
+        {edges.map((e) => {
+          const a = pos.get(e.from)!
+          const b = pos.get(e.to)!
+          const hot = isLast(e)
+          const shown = e.labels.slice(0, e.labels.length > MAX_LINES ? MAX_LINES - 1 : MAX_LINES)
+          const more = e.labels.length - shown.length
+          const lines = [
+            ...shown.map((l) => ({
+              text: l.text,
+              hot: hot && l.rule === last!.rule && l.action === last!.action,
+            })),
+            ...(more > 0 ? [{ text: `+${more} more`, hot: false }] : []),
+          ]
+          let d: string
+          let lx: number
+          let ly: number
+          let anchorBottom = true
+          if (e.from === e.to) {
+            const x = a.x!
+            const y = a.y! - a.r
+            d = `M${x - a.r * 0.55} ${y + 6} C${x - a.r * 1.5} ${y - 70} ${x + a.r * 1.5} ${y - 70} ${x + a.r * 0.55} ${y + 6}`
+            lx = x
+            ly = y - 62
+          } else {
+            const dx = b.x! - a.x!
+            const dy = b.y! - a.y!
+            const len = Math.hypot(dx, dy) || 1
+            const ux = dx / len
+            const uy = dy / len
+            const bend = hasReverse(e) ? 34 : 0
+            const nx = -uy
+            const ny = ux
+            const sx = a.x! + ux * a.r + nx * bend * 0.35
+            const sy = a.y! + uy * a.r + ny * bend * 0.35
+            const ex = b.x! - ux * (b.r + 3) + nx * bend * 0.35
+            const ey = b.y! - uy * (b.r + 3) + ny * bend * 0.35
+            const cx = (a.x! + b.x!) / 2 + nx * bend * 2
+            const cy = (a.y! + b.y!) / 2 + ny * bend * 2
+            d = `M${sx} ${sy} Q${cx} ${cy} ${ex} ${ey}`
+            lx = (sx + ex) / 2 + nx * bend
+            ly = (sy + ey) / 2 + ny * bend
+            anchorBottom = ny <= 0 || bend === 0
+            if (bend === 0) ly -= 8
+          }
+          const lineH = 15
+          const top = anchorBottom ? ly - (lines.length - 1) * lineH : ly + lineH
+          return (
+            <g key={e.from + '>' + e.to}>
+              <path
+                d={d}
+                className={
+                  hot ? 'fill-none stroke-head stroke-3' : 'fill-none stroke-edge stroke-[1.6]'
+                }
+                markerEnd={hot ? 'url(#arrow-hot)' : 'url(#arrow)'}
+              />
+              <text
+                className="fill-muted-foreground stroke-background font-mono text-xs [paint-order:stroke] [stroke-linejoin:round] [stroke-width:4px]"
+                x={lx}
+                y={top}
+                textAnchor="middle"
+              >
+                {lines.map((l, i) => (
+                  <tspan
+                    key={i}
+                    x={lx}
+                    dy={i === 0 ? 0 : lineH}
+                    className={l.hot ? 'fill-head-ink font-bold' : undefined}
+                  >
+                    {l.text}
+                  </tspan>
+                ))}
+              </text>
+            </g>
+          )
+        })}
+
+        {(() => {
+          const st = pos.get(m.start)
+          if (!st) return null
+          return (
+            <path
+              d={`M${st.x! - st.r - 46} ${st.y!} L${st.x! - st.r - 4} ${st.y!}`}
+              className={'fill-none stroke-edge stroke-[1.6]'}
+              markerEnd="url(#arrow)"
+            />
+          )
+        })()}
+
+        {nodes.map((n) => {
+          const cur = n.id === current
+          return (
+            <g
+              key={n.id}
+              data-id={n.id}
+              className="cursor-grab active:cursor-grabbing"
+              transform={`translate(${n.x} ${n.y})`}
+              onDoubleClick={() =>
+                setNodes((ns) => ns.map((o) => (o.id === n.id ? { ...o, fx: null, fy: null } : o)))
+              }
+            >
+              {cur && <circle r={n.r + 7} className="fill-none stroke-head stroke-5" />}
+              <circle
+                r={n.r}
+                fill={n.color}
+                className={
+                  n.fx != null ? 'stroke-foreground stroke-[1.5] [stroke-dasharray:3_3]' : undefined
+                }
+              />
+              {n.final && <circle r={n.r - 5} className="fill-none stroke-white stroke-[1.6]" />}
+              <text
+                className="pointer-events-none fill-white font-mono"
+                textAnchor="middle"
+                dy="0.35em"
+                fontSize={n.id.length > 6 ? 12 : 15}
+              >
+                {n.id}
+              </text>
+            </g>
+          )
+        })}
+      </svg>
+    </div>
+  )
+}
