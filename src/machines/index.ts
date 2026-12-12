@@ -1,4 +1,5 @@
 import { LBA_PRESETS } from './lba'
+import { MULTIHEAD_PRESETS } from './multihead'
 import { MULTITAPE_PRESETS } from './multitape'
 import { MULTITRACK_PRESETS } from './multitrack'
 import { SEMI_PRESETS } from './semi'
@@ -15,4 +16,5 @@ export const ALL_PRESETS: Preset[] = [
   ...SUBROUTINE_PRESETS,
   ...MULTITRACK_PRESETS,
   ...MULTITAPE_PRESETS,
+  ...MULTIHEAD_PRESETS,
 ]
