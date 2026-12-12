@@ -1,6 +1,7 @@
 import { formatRule, HALT_TEXT } from '@/engine/format'
 import type { Machine } from '@/engine/types'
 import { cn } from '@/lib/utils'
+import { MarkerText } from './Symbol'
 import type { Frame, Peek } from '@/sim/useSimulator'
 
 interface Props {
@@ -29,9 +30,17 @@ export function Status({ machine: m, frame, status, detail }: Props) {
         </span>
       </span>
       <span className="font-mono text-foreground">
-        {via
-          ? formatRule(m, { from: via.rule.from, read: via.rule.read, actions: [via.action] })
-          : 'Not started'}
+        {via ? (
+          <MarkerText
+            text={formatRule(m, {
+              from: via.rule.from,
+              read: via.rule.read,
+              actions: [via.action],
+            })}
+          />
+        ) : (
+          'Not started'
+        )}
       </span>
       <span
         className={cn(
