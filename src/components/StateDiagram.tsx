@@ -1,3 +1,5 @@
+import { ZoomControls } from './ZoomControls'
+import { useZoom } from '@/lib/useZoom'
 import { drag } from 'd3-drag'
 import {
   forceCollide,
@@ -14,17 +16,8 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { edgeLabel } from '@/engine/format'
 import type { Action, Machine, Rule } from '@/engine/types'
 import { SvgMarkerText } from './Symbol'
+import { PALETTE, stateColors } from '@/lib/stateColors'
 
-const PALETTE = [
-  '#3b7dd8',
-  '#e0701a',
-  '#2a8a50',
-  '#8e44ad',
-  '#c0392b',
-  '#16a085',
-  '#b7950b',
-  '#5d6d7e',
-]
 const MAX_LINES = 6
 
 interface Node extends SimulationNodeDatum {
@@ -44,27 +37,8 @@ function radius(id: string) {
   return Math.max(24, id.length * 4.6 + 10)
 }
 
-/**
- * Colour states by subroutine when there are any. Otherwise states that differ only in what they
- * store ([q1, 0] and [q1, 1]) share a colour, and every other state gets its own.
- */
-function colors(m: Machine): Map<string, string> {
-  const groups = [...new Set(m.states.map((q) => q.group).filter(Boolean))] as string[]
-  const bases = [...new Set(m.states.map((q) => q.base ?? q.id))]
-  const out = new Map<string, string>()
-  for (const q of m.states) {
-    const c = groups.length
-      ? q.group
-        ? PALETTE[(groups.indexOf(q.group) + 1) % PALETTE.length]
-        : PALETTE[0]
-      : PALETTE[bases.indexOf(q.base ?? q.id) % PALETTE.length]
-    out.set(q.id, c)
-  }
-  return out
-}
-
 function layout(m: Machine, edges: Edge[]): Node[] {
-  const c = colors(m)
+  const c = stateColors(m)
   // Seed left to right in breadth-first order from the start state.
   const order: string[] = [m.start]
   for (let i = 0; i < order.length; i++)
@@ -158,7 +132,8 @@ export function StateDiagram({
     setNodes(n)
     setView(bounds(n))
   }
-  const svg = useRef<SVGSVGElement>(null)
+  const zoom = useZoom(view, m, 'g[data-id]')
+  const svg = zoom.ref
   const content = useRef<SVGGElement>(null)
   const dragging = useRef(false)
   // Fit the view to everything drawn, labels included (not while a state is being dragged).
@@ -221,7 +196,7 @@ export function StateDiagram({
         fit()
       })
     select(el).selectAll<SVGGElement, unknown>('g[data-id]').call(behaviour)
-  }, [nodes.length, m])
+  }, [nodes.length, m, svg])
 
   const pulse = pulseMs >= 60 && step > 0
   const pulseStyle = { animationDuration: pulseMs + 'ms' }
@@ -235,16 +210,20 @@ export function StateDiagram({
   return (
     <div
       ref={wrap}
-      className={
-        fill ? 'flex min-h-0 min-w-0 flex-1 items-center overflow-hidden' : 'my-1.5 overflow-x-auto'
-      }
+      className={cn(
+        'relative',
+        fill
+          ? 'flex min-h-0 min-w-0 flex-1 items-center overflow-hidden'
+          : 'my-1.5 overflow-x-auto',
+      )}
     >
+      <ZoomControls {...zoom} label="state diagram" className="absolute top-1 right-1 z-10" />
       <svg
         ref={svg}
         className="mx-auto block select-none"
         width={view.w * scale}
         height={view.h * scale}
-        viewBox={`${view.x} ${view.y} ${view.w} ${view.h}`}
+        viewBox={zoom.viewBox}
         role="img"
         aria-label={`State diagram with ${m.states.length} states; current state ${current}`}
       >
