@@ -368,8 +368,8 @@ export function parse(text: string): ParseResult {
   const gamma = [...new Set([...sigma, ...used, blank])]
 
   const input = header.input
-    ? multitrack
-      ? header.input.value.split('|').map((x) => x.trim())
+    ? multitrack || (nTapes > 1 && header.input.value.includes('|'))
+      ? header.input.value.split('|').map((x) => (x.trim() === 'ε' ? '' : x.trim()))
       : [header.input.value === 'ε' ? '' : header.input.value]
     : ['']
 

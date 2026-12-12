@@ -52,6 +52,11 @@ describe('counter programs', () => {
     expect(runCounter(program('DEC(r1)\nDEC(r1)'), [1n]).config.regs).toEqual([0n])
   })
 
+  it("puts the registers in the compiled machine's input", () => {
+    const { machine } = parse(compile(program(ADD), 'Add', [5n, 0n]))
+    expect(machine!.input).toEqual(['101', ''])
+  })
+
   it('stops at the step limit on a loop', () => {
     const r = runCounter(program('JE(r1, r1, 1)'), [0n], 50)
     expect(r.halted).toBe(false)
