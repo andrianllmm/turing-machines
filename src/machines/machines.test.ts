@@ -19,15 +19,20 @@ function outcome(m: Machine, p: Preset, input: string[]) {
   const limit = p.test.maxSteps ?? 20_000
   if (m.nondeterministic) {
     const t = explore(m, input, limit)
-    if (t.accepted === null) return { accepted: false, output: '' }
+    if (t.accepted === null) return { accepted: false, output: '', state: '' }
     const last = pathTo(t, t.accepted).at(-1)!
-    return { accepted: true, output: tapeString(m, last.config, p.test.tape, p.test.track) }
+    return {
+      accepted: true,
+      output: tapeString(m, last.config, p.test.tape, p.test.track),
+      state: last.config.state,
+    }
   }
   const r = run(m, input, limit)
   expect(r.halt, 'machine ran into the step limit').not.toBe('step-limit')
   return {
     accepted: r.halt === 'accept',
     output: tapeString(m, r.config, p.test.tape, p.test.track),
+    state: r.config.state,
   }
 }
 
@@ -59,6 +64,8 @@ describe.each(ALL_PRESETS.map((p) => [p.id, p] as const))('%s', (_, p) => {
       } else {
         expect(got.accepted, `accepts ${JSON.stringify(w)}`).toBe(p.test.accepts!(w))
       }
+      if (p.test.state && got.accepted)
+        expect(got.state, `final state for ${JSON.stringify(w)}`).toBe(p.test.state(w))
     }
   })
 })
