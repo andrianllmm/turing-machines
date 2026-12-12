@@ -2,7 +2,7 @@
 
 Visual, step-through simulators for Turing machines and their variants: linear-bounded automata, the basic Turing machine, programming techniques (storage in the state, multiple tracks, subroutines), nondeterministic machines, multitape, multihead and semi-infinite tapes, and counter machines.
 
-Live site: https://andrianllmm.github.io/turing-machines/
+Live site: https://turing-machines.andrianllmm.dev
 
 ## Development
 
