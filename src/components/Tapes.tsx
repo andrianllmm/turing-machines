@@ -60,7 +60,12 @@ export function Tapes({ machine: m, config: c, prev }: Props) {
                 )}
               </div>
             )}
-            <div className="flex flex-1 justify-center overflow-hidden border-y border-tape py-1.5">
+            <div
+              className={cn(
+                'flex flex-1 justify-center overflow-hidden border-y border-tape py-1.5',
+                multiHead && 'pt-7',
+              )}
+            >
               {cells.map((p) => {
                 const outside =
                   (tape.bounds === 'semi' && p < 0) ||
