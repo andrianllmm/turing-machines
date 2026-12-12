@@ -94,7 +94,7 @@ export function TopBar({ topics, topic, theme, onToggleTheme, docs }: Props) {
           Turing Machines
         </Link>
         <Select value={topic?.id ?? ''} onValueChange={(v) => navigate('/' + v)}>
-          <SelectTrigger className="order-2 w-full sm:order-none sm:w-52" aria-label="Model">
+          <SelectTrigger className="order-2 w-full sm:order-none sm:w-64" aria-label="Model">
             <SelectValue placeholder="Choose a model…" />
           </SelectTrigger>
           <SelectContent>
