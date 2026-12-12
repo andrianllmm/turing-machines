@@ -1,0 +1,197 @@
+import { useEffect, useMemo, useState } from 'react'
+import { useSearchParams } from 'react-router'
+import { Controls } from '@/components/Controls'
+import { Editor } from '@/components/Editor'
+import { Prose } from '@/components/Prose'
+import { Button } from '@/components/ui/button'
+import { Input } from '@/components/ui/input'
+import { StateDiagram } from '@/components/StateDiagram'
+import { Status } from '@/components/Status'
+import { Tapes } from '@/components/Tapes'
+import { TopBar } from '@/components/TopBar'
+import { parse } from '@/engine/parse'
+import { tapeString } from '@/engine/step'
+import type { ParseError } from '@/engine/types'
+import { useDocuments } from '@/lib/documents'
+import { decodeText, download, shareUrl } from '@/lib/share'
+import type { Theme } from '@/lib/theme'
+import { cn } from '@/lib/utils'
+import { badSymbols, joinInput, splitInput } from '@/machines/input'
+import { useSimulator } from '@/sim/useSimulator'
+import { TOPICS } from '@/topics'
+import type { Topic } from '@/topics/types'
+
+interface Props {
+  topic: Topic
+  theme: Theme
+  onToggleTheme: () => void
+}
+
+export function TopicPage({ topic, theme, onToggleTheme }: Props) {
+  const [params, setParams] = useSearchParams()
+  const docs = useDocuments(topic.id, topic.presets)
+
+  // A shared link carries the machine text: save it as one of "Mine" and open it.
+  const sharedText = params.get('m')
+  const { create } = docs
+  useEffect(() => {
+    if (!sharedText) return
+    const text = decodeText(sharedText)
+    const name = (text && /^name:\s*(.+)$/m.exec(text)?.[1]) || 'Shared machine'
+    const id = text ? create(name, text) : null
+    setParams(id ? { doc: id } : {}, { replace: true })
+  }, [sharedText, create, setParams])
+
+  const entry = docs.entries.find((e) => e.id === params.get('doc')) ?? docs.entries[0]
+  const select = (id: string) => setParams({ doc: id })
+  const loaded = useMemo(() => parse(entry.text), [entry.text])
+  const machine = loaded.machine
+  const preset = topic.presets.find((p) => p.id === entry.id)
+
+  // Editor draft; starts over whenever another machine is opened or loaded.
+  const [draft, setDraft] = useState({ key: '', text: '', errors: [] as ParseError[] })
+  const draftKey = entry.id + '\u0000' + entry.text
+  if (draft.key !== draftKey) setDraft({ key: draftKey, text: entry.text, errors: loaded.errors })
+
+  const defaultInput = machine ? joinInput(machine.input) : ''
+  const [input, setInput] = useState({ key: '', value: '' })
+  if (input.key !== draftKey) setInput({ key: draftKey, value: defaultInput })
+  const inputArr = useMemo(
+    () => (machine ? splitInput(machine, input.value) : ['']),
+    [machine, input.value],
+  )
+  const [maxSteps, setMaxSteps] = useState(10_000)
+  const sim = useSimulator(machine, inputArr, draftKey + '\u0000' + input.value, maxSteps)
+
+  const loadDraft = () => {
+    const r = parse(draft.text)
+    if (!r.machine) {
+      setDraft((d) => ({ ...d, errors: r.errors }))
+      return
+    }
+    docs.save(entry.id, draft.text)
+    setDraft((d) => ({ ...d, errors: [] }))
+  }
+
+  const bad = machine ? badSymbols(machine, inputArr) : []
+  const frame = sim.cur
+  const prev = sim.frames.length > 1 ? sim.frames.at(-2)!.config.pos : undefined
+  const output =
+    machine && frame && preset?.test.output && sim.status.halt === 'accept'
+      ? `Output: ${tapeString(machine, frame.config, preset.test.tape, preset.test.track) || 'ε'}`
+      : undefined
+  const dirty = draft.text !== entry.text
+
+  return (
+    <>
+      <TopBar
+        topics={TOPICS}
+        topic={topic}
+        theme={theme}
+        onToggleTheme={onToggleTheme}
+        docs={{
+          entries: docs.entries,
+          selected: entry,
+          onSelect: select,
+          onNew: () => select(docs.create('New machine', topic.blank)),
+          onDuplicate: () => select(docs.create(entry.name + ' (copy)', draft.text)),
+          onRename: (name) => docs.rename(entry.id, name),
+          onDelete: () => {
+            docs.remove(entry.id)
+            select(topic.presets[0].id)
+          },
+          onResetExample: () => preset && docs.save(entry.id, preset.text),
+          onImport: (name, text) => select(docs.create(name, text)),
+          onExport: () => download(entry.name, draft.text),
+          shareLink: () => shareUrl(topic.id, draft.text),
+        }}
+      />
+      <main className="mx-auto max-w-6xl px-3 pb-16 sm:px-5">
+        <h1 className="sr-only">
+          {topic.title}: {entry.name}
+        </h1>
+        {machine && frame ? (
+          <>
+            <StateDiagram machine={machine} current={frame.config.state} last={frame.via} />
+            <div className="mt-1 flex flex-wrap items-center justify-center gap-x-3.5 gap-y-2">
+              <label className="flex items-center gap-2 text-sm text-muted-foreground">
+                <span>Input</span>
+                <Input
+                  value={input.value}
+                  onChange={(e) => setInput({ key: draftKey, value: e.target.value })}
+                  spellCheck={false}
+                  autoComplete="off"
+                  aria-describedby="input-hint"
+                  className="h-9 w-64 max-w-[60vw] font-mono text-base"
+                />
+              </label>
+              {preset && (
+                <div className="flex flex-wrap gap-1.5" aria-label="Sample inputs">
+                  {preset.samples.map((x) => (
+                    <Button
+                      key={x.input}
+                      variant="outline"
+                      size="xs"
+                      className={cn(
+                        'rounded-full font-mono',
+                        x.expect === 'accept' && 'border-ok text-ok',
+                        x.expect === 'reject' && 'border-bad text-bad',
+                      )}
+                      onClick={() => setInput({ key: draftKey, value: x.input })}
+                      title={x.expect ? `should ${x.expect}` : undefined}
+                    >
+                      {x.input || 'ε'}
+                    </Button>
+                  ))}
+                </div>
+              )}
+            </div>
+            <p id="input-hint" className="mt-1.5 mb-2.5 text-center text-sm text-muted-foreground">
+              {preset ? preset.summary : machine.name}
+              {machine.tapes[0].tracks > 1 && ' · separate tracks with |'}
+              {bad.length > 0 && <span className="text-bad"> · Not in Σ: {bad.join(' ')}</span>}
+            </p>
+            <Tapes machine={machine} config={frame.config} prev={prev} />
+            <Status machine={machine} frame={frame} status={sim.status} detail={output} />
+            <Controls sim={sim} maxSteps={maxSteps} setMaxSteps={setMaxSteps} />
+          </>
+        ) : (
+          <p className="py-10 text-center text-bad">
+            This machine has errors. Fix them below and press Load machine.
+          </p>
+        )}
+
+        <div className="mb-2.5 flex flex-wrap items-center justify-center gap-2.5">
+          <Button
+            className="bg-load text-white hover:bg-load/85"
+            onClick={loadDraft}
+            title="Ctrl+S"
+          >
+            Load machine
+          </Button>
+          <Button
+            variant="outline"
+            onClick={() => setDraft({ key: draftKey, text: entry.text, errors: [] })}
+            disabled={!dirty}
+          >
+            Revert
+          </Button>
+          {dirty && (
+            <span className="text-sm text-head-ink">Edited: press Load machine to apply</span>
+          )}
+        </div>
+        <Editor
+          value={draft.text}
+          onChange={(text) => setDraft((d) => ({ ...d, text }))}
+          onLoad={loadDraft}
+          activeLine={!dirty ? frame?.via?.rule.line : undefined}
+          errors={draft.errors}
+        />
+
+        <Prose>
+          <topic.Explain />
+        </Prose>
+      </main>
+    </>
+  )
+}
