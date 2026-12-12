@@ -41,6 +41,13 @@
   --edge: #b7bcc5;
   --tape: #9aa0aa;
   --blank: #b9bec6;
+
+  /* Editor syntax colours */
+  --cm-comment: #5f7f4f;
+  --cm-key: #2f6fde;
+  --cm-delta: #8a3ab9;
+  --cm-state: #b4521b;
+  --cm-move: #1f7a46;
 }
 
 .dark {
@@ -72,6 +79,12 @@
   --edge: #5f6570;
   --tape: #5a606b;
   --blank: #50565f;
+
+  --cm-comment: #8fb07c;
+  --cm-key: #7aa7f5;
+  --cm-delta: #c88df0;
+  --cm-state: #f0a36b;
+  --cm-move: #5fd398;
 }
 
 @theme inline {
