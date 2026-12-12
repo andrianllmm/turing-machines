@@ -1,3 +1,4 @@
+import { isPalindrome, zeroOne, zeroOneTest } from './tm'
 import type { Preset } from './types'
 
 type S = string | number
@@ -107,5 +108,49 @@ ${lhs('q2', ['B', 'B'])} = ${act('qf', ['B', 'B'], ['S', 'S'])}
       maxLen: 8,
       accepts: (w) => w.length % 2 === 0 && w.slice(0, w.length / 2) === w.slice(w.length / 2),
     },
+  },
+  {
+    id: 'ntm-0n1n',
+    problem: '0n1n',
+    title: '0ⁿ1ⁿ (no choices)',
+    summary:
+      'The deterministic 0ⁿ1ⁿ run as an NTM: one choice per step, so the tree is a single path',
+    text: zeroOne('B', 'ntm'),
+    samples: [
+      { input: '0011', expect: 'accept' },
+      { input: '0111', expect: 'reject' },
+    ],
+    test: { alphabet: bits, maxLen: 8, accepts: zeroOneTest },
+  },
+  {
+    id: 'ntm-palindrome',
+    problem: 'palindrome',
+    title: 'Palindromes (guess the middle)',
+    summary:
+      'Accepts palindromes over {0, 1}: copy to tape 2 until a guessed middle, then read the copy backwards',
+    text: `name: Palindromes (guess the middle)
+model: multitape
+tapes: 2
+nondeterministic: true
+sigma: 0 1
+input: 0110
+start: q0
+final: qf
+
+// q0: copy symbols to tape 2, and at any point guess where the middle is:
+// between two symbols (stay), or on this symbol (skip it, odd length)
+${each(bits, (x) => `${lhs('q0', [x, 'B'])} = {${act('q0', [x, x], ['R', 'R'])}, ${act('q1', [x, 'B'], ['S', 'L'])}, ${act('q1', [x, 'B'], ['R', 'L'])}}`)}
+${lhs('q0', ['B', 'B'])} = ${act('q1', ['B', 'B'], ['S', 'L'])}
+// q1: the rest of the input must be the copy read backwards
+${each(bits, (x) => `${lhs('q1', [x, x])} = ${act('q1', [x, x], ['R', 'L'])}`)}
+${lhs('q1', ['B', 'B'])} = ${act('qf', ['B', 'B'], ['S', 'S'])}
+`,
+    samples: [
+      { input: '0110', expect: 'accept' },
+      { input: '10101', expect: 'accept' },
+      { input: '0100', expect: 'reject' },
+      { input: 'ε', expect: 'accept' },
+    ],
+    test: { alphabet: bits, maxLen: 8, accepts: isPalindrome },
   },
 ]
