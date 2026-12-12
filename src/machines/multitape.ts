@@ -108,6 +108,7 @@ const count = (w: string, ch: string) => [...w].filter((x) => x === ch).length
 export const MULTITAPE_PRESETS: Preset[] = [
   {
     id: 'tapes-add3',
+    problem: 'addition',
     title: 'Addition (3 tapes)',
     summary: 'Computes a + b from a+b= on tape 1; the sum ends on tape 3',
     text: add3(),
@@ -122,6 +123,7 @@ export const MULTITAPE_PRESETS: Preset[] = [
   },
   {
     id: 'tapes-add4',
+    problem: 'addition',
     title: 'Addition, carry in the state (4 tapes)',
     summary: 'The same sum with a and b copied to their own tapes and the carry in the state',
     text: add4(),
@@ -136,6 +138,7 @@ export const MULTITAPE_PRESETS: Preset[] = [
   },
   {
     id: 'tapes-0n1n',
+    problem: '0n1n',
     title: '0ⁿ1ⁿ',
     summary: 'Accepts 0ⁿ1ⁿ, n > 0, by copying the 0s and matching them against the 1s',
     text: `${header('0ⁿ1ⁿ', 2, '0 1', '000111')}
@@ -162,6 +165,7 @@ ${r('q1', ['B', 'B'], 'qf', ['B', 'B'], ['S', 'S'])}
   },
   {
     id: 'tapes-0n12n',
+    problem: '0n12n',
     title: '0ⁿ1²ⁿ',
     summary: 'Accepts 0ⁿ1²ⁿ, n > 0: each 0 is copied twice',
     text: `${header('0ⁿ1²ⁿ', 2, '0 1', '001111')}
@@ -186,6 +190,7 @@ ${r('q1', ['B', 'B'], 'qf', ['B', 'B'], ['S', 'S'])}
   },
   {
     id: 'tapes-wcw',
+    problem: 'wcw',
     title: 'wcw',
     summary: 'Accepts wcw, w ∈ {0, 1}*: copy the first w, then compare',
     text: `${header('wcw', 2, '0 1 c', '01c01')}
@@ -215,6 +220,7 @@ ${r('q2', ['B', 'B'], 'qf', ['B', 'B'], ['S', 'S'])}
   },
   {
     id: 'tapes-palindrome',
+    problem: 'palindrome',
     title: 'Palindromes',
     summary: 'Accepts palindromes over {0, 1}: compare the input with a copy read backwards',
     text: `${header('Palindromes', 2, '0 1', '0110')}
@@ -237,6 +243,7 @@ ${r('q2', ['B', 'B'], 'qf', ['B', 'B'], ['S', 'S'])}
   },
   {
     id: 'tapes-ww',
+    problem: 'ww',
     title: 'ww',
     summary: 'Accepts ww, w ∈ {0, 1}*: find the middle by counting, then compare the halves',
     text: `${header('ww', 2, '0 1', '0101')}
@@ -275,6 +282,7 @@ ${each([...bits, 'B'], (y) => r('q6', [y, 'B'], 'qf', [y, 'B'], ['S', 'S']))}
   },
   {
     id: 'tapes-0n1n2n-3',
+    problem: 'anbncn',
     title: '0ⁿ1ⁿ2ⁿ (3 tapes)',
     summary: 'Accepts 0ⁿ1ⁿ2ⁿ, n > 0: 0s counted on tape 2, 1s on tape 3',
     text: `${header('0ⁿ1ⁿ2ⁿ (3 tapes)', 3, '0 1 2', '001122')}
@@ -302,6 +310,7 @@ ${r('q2', ['B', 'B', 'B'], 'qf', ['B', 'B', 'B'], ['S', 'S', 'S'])}
   },
   {
     id: 'tapes-0n1n2n-2',
+    problem: 'anbncn',
     title: '0ⁿ1ⁿ2ⁿ (2 tapes)',
     summary:
       'Accepts 0ⁿ1ⁿ2ⁿ, n > 0, with one extra tape: the 1s walk it back, the 2s walk it forward',
@@ -330,6 +339,7 @@ ${r('q2', ['B', 'B'], 'qf', ['B', 'B'], ['S', 'S'])}
   },
   {
     id: 'tapes-equal',
+    problem: 'equal-01',
     title: 'Equal 0s and 1s',
     summary: 'Accepts strings with as many 0s as 1s: head 2 is a counter',
     text: `${header('Equal 0s and 1s', 2, '0 1', '0110')}
@@ -350,6 +360,7 @@ ${r('q1', ['B', 'Z'], 'qf', ['B', 'Z'], ['S', 'S'])}
   },
   {
     id: 'tapes-0n1m',
+    problem: '0n1m-more',
     title: '0ⁿ1ᵐ, m > n',
     summary: 'Accepts 0ⁿ1ᵐ with more 1s than 0s',
     text: `${header('0ⁿ1ᵐ, m > n', 2, '0 1', '0111')}
@@ -376,6 +387,7 @@ ${r('q2', ['B', 'B'], 'qf', ['B', 'B'], ['S', 'S'])}
   },
   {
     id: 'tapes-reverse',
+    problem: 'reverse',
     title: 'Reverse',
     summary: 'Writes the input reversed on tape 2',
     text: `${header('Reverse', 2, '0 1', '0011')}

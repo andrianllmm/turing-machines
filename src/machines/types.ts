@@ -1,3 +1,5 @@
+import type { Problem } from './problems'
+
 export interface Sample {
   /** Input as typed in the input box; tracks are separated by "|". */
   input: string
@@ -27,6 +29,8 @@ export interface PresetTest {
 
 export interface Preset {
   id: string
+  /** The problem it solves; sets its place on the page and links it to other pages. */
+  problem: Problem
   title: string
   /** The language accepted or the function computed. */
   summary: string

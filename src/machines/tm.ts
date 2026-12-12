@@ -77,6 +77,7 @@ final: qf
 export const TM_PRESETS: Preset[] = [
   {
     id: 'tm-anbncn',
+    problem: 'anbncn',
     title: 'aⁿbⁿcⁿ',
     summary: 'Accepts aⁿbⁿcⁿ, n > 0',
     text: anbncn('B', 'tm'),
@@ -91,6 +92,7 @@ export const TM_PRESETS: Preset[] = [
   },
   {
     id: 'tm-010',
+    problem: '0n1n0n',
     title: '0ⁿ1ⁿ0ⁿ',
     summary: 'Accepts 0ⁿ1ⁿ0ⁿ, n > 0',
     text: zeroOneZero('B', 'tm'),
@@ -104,6 +106,7 @@ export const TM_PRESETS: Preset[] = [
   },
   {
     id: 'tm-0n1m0n1m',
+    problem: '0n1m0n1m',
     title: '0ⁿ1ᵐ0ⁿ1ᵐ',
     summary: 'Accepts 0ⁿ1ᵐ0ⁿ1ᵐ, m, n > 0',
     text: `name: 0ⁿ1ᵐ0ⁿ1ᵐ
@@ -170,6 +173,7 @@ final: qf
   },
   {
     id: 'tm-shift-left',
+    problem: 'shift-left',
     title: 'Shift left',
     summary: 'Drops the leftmost bit and appends 0 (w → w·2, same width)',
     text: `name: Shift left
@@ -191,6 +195,7 @@ final: qf
   },
   {
     id: 'tm-shift-right',
+    problem: 'shift-right',
     title: 'Shift right',
     summary: 'Prepends 0 and drops the rightmost bit (w → ⌊w/2⌋, same width)',
     text: `name: Shift right
@@ -216,6 +221,7 @@ final: qf
   },
   {
     id: 'tm-shift-right-v2',
+    problem: 'shift-right',
     title: 'Shift right (one pass)',
     summary: 'Same result as shift right, in one left-to-right pass',
     text: `name: Shift right (one pass)
@@ -239,6 +245,7 @@ final: qf
   },
   {
     id: 'tm-increment',
+    problem: 'increment',
     title: 'Increment',
     summary: 'Adds 1 to a binary number',
     text: `name: Increment
@@ -267,6 +274,7 @@ final: qf
   },
   {
     id: 'tm-decrement',
+    problem: 'decrement',
     title: 'Decrement',
     summary: 'Subtracts 1 from a binary number of fixed width (0…0 wraps to 1…1)',
     text: `name: Decrement
@@ -299,6 +307,7 @@ final: qf
   },
   {
     id: 'tm-ones-complement',
+    problem: 'ones-complement',
     title: '1s complement',
     summary: 'Flips every bit',
     text: `name: 1s complement
