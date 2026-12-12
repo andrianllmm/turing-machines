@@ -43,7 +43,14 @@ export interface Tree {
  * Explore a (possibly nondeterministic) machine's computation tree breadth-first, so an endless
  * branch cannot hide an accepting one. Stops at the first accepting node or at `maxNodes`.
  */
-export function explore(m: Machine, input: string[], maxNodes = 400): Tree {
+export function explore(
+  m: Machine,
+  input: string[],
+  maxNodes = 400,
+  /** Keep exploring after an accepting node, to see every branch up to the limit. */
+  all = false,
+): Tree {
+  let accepted: number | null = null
   const root: TreeNode = { id: 0, parent: null, depth: 0, config: initial(m, input), children: [] }
   const nodes = [root]
   const queue = [0]
@@ -52,11 +59,14 @@ export function explore(m: Machine, input: string[], maxNodes = 400): Tree {
     const r = step(m, n.config)
     if ('halt' in r) {
       n.halt = r.halt
-      if (r.halt === 'accept') return { nodes, accepted: n.id, complete: true }
+      if (r.halt === 'accept') {
+        accepted ??= n.id
+        if (!all) return { nodes, accepted, complete: true }
+      }
       continue
     }
     for (const [choice, child] of r.children.entries()) {
-      if (nodes.length >= maxNodes) return { nodes, accepted: null, complete: false }
+      if (nodes.length >= maxNodes) return { nodes, accepted, complete: false }
       const node: TreeNode = {
         id: nodes.length,
         parent: n.id,
@@ -71,7 +81,7 @@ export function explore(m: Machine, input: string[], maxNodes = 400): Tree {
       if (!child.halt) queue.push(node.id)
     }
   }
-  return { nodes, accepted: null, complete: true }
+  return { nodes, accepted, complete: true }
 }
 
 /** Configurations from the root to a node. */

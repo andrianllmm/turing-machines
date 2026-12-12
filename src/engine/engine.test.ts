@@ -178,6 +178,14 @@ final: qf
     expect(t.complete).toBe(true)
   })
 
+  it('can keep exploring after an accepting branch', () => {
+    const m = load(NTM)
+    const t = explore(m, ['110'], 400, true)
+    expect(t.accepted).not.toBeNull()
+    expect(t.complete).toBe(true)
+    expect(t.nodes.filter((n) => n.halt && n.halt !== 'accept').length).toBeGreaterThan(0)
+  })
+
   it('reports an incomplete search at the node limit', () => {
     const m = load('nondeterministic: true\nfinal: qf\nδ(q0, B) = {(q0, B, R), (q0, B, L)}')
     const t = explore(m, [''], 50)
