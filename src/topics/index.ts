@@ -1,4 +1,5 @@
 import { LBA_TOPIC } from './lba'
+import { MULTITAPE_TOPIC } from './multitape'
 import { MULTITRACK_TOPIC } from './multitrack'
 import { SEMI_TOPIC } from './semi'
 import { STORAGE_TOPIC } from './storage'
@@ -12,6 +13,7 @@ export const TOPICS: Topic[] = [
   STORAGE_TOPIC,
   MULTITRACK_TOPIC,
   SUBROUTINE_TOPIC,
+  MULTITAPE_TOPIC,
   SEMI_TOPIC,
 ]
 
