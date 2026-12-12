@@ -9,6 +9,7 @@ import {
   type SimulationNodeDatum,
 } from 'd3-force'
 import { select } from 'd3-selection'
+import { cn } from '@/lib/utils'
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { edgeLabel } from '@/engine/format'
 import type { Action, Machine, Rule } from '@/engine/types'
@@ -118,10 +119,14 @@ interface Props {
   machine: Machine
   current: string
   last?: { rule: Rule; action: Action }
+  /** Changes on every move, to replay the highlight even on the same edge. */
+  step?: number
+  /** How long a taken edge and the entered state stay enlarged, in ms; 0 for no pulse. */
+  pulseMs?: number
 }
 
 /** Force-directed state diagram. Drag a state to pin it; double-click to release it. */
-export function StateDiagram({ machine: m, current, last }: Props) {
+export function StateDiagram({ machine: m, current, last, step = 0, pulseMs = 0 }: Props) {
   const edges = useMemo(() => {
     const map = new Map<string, Edge>()
     for (const r of m.rules)
@@ -201,6 +206,8 @@ export function StateDiagram({ machine: m, current, last }: Props) {
     select(el).selectAll<SVGGElement, unknown>('g[data-id]').call(behaviour)
   }, [nodes.length, m])
 
+  const pulse = pulseMs >= 60 && step > 0
+  const pulseStyle = { animationDuration: pulseMs + 'ms' }
   // Until the new layout above takes effect, draw nothing rather than the old machine's states.
   const live = forMachine === m ? nodes : []
   const pos = new Map(live.map((n) => [n.id, n]))
@@ -321,10 +328,14 @@ export function StateDiagram({ machine: m, current, last }: Props) {
             return (
               <g key={e.from + '>' + e.to}>
                 <path
+                  key={hot ? 'hot' + step : 'edge'}
                   d={d}
                   className={
-                    hot ? 'fill-none stroke-head stroke-3' : 'fill-none stroke-edge stroke-[1.6]'
+                    hot
+                      ? cn('fill-none stroke-head stroke-3', pulse && 'edge-pulse')
+                      : 'fill-none stroke-edge stroke-[1.6]'
                   }
+                  style={hot && pulse ? pulseStyle : undefined}
                   markerEnd={hot ? 'url(#arrow-hot)' : 'url(#arrow)'}
                 />
                 <text
@@ -374,7 +385,14 @@ export function StateDiagram({ machine: m, current, last }: Props) {
                   )
                 }
               >
-                {cur && <circle r={n.r + 7} className="fill-none stroke-head stroke-5" />}
+                {cur && (
+                  <circle
+                    key={'ring' + step}
+                    r={n.r + 7}
+                    className={cn('fill-none stroke-head stroke-5', pulse && 'ring-pulse')}
+                    style={pulse ? pulseStyle : undefined}
+                  />
+                )}
                 <circle
                   r={n.r}
                   fill={n.color}

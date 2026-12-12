@@ -143,3 +143,26 @@
     animation: none !important;
   }
 }
+
+/* A move: the edge taken and the state entered swell, then settle. */
+@media (prefers-reduced-motion: no-preference) {
+  .edge-pulse {
+    animation: edge-pulse ease-out;
+  }
+  .ring-pulse {
+    transform-box: fill-box;
+    transform-origin: center;
+    animation: ring-pulse ease-out;
+  }
+}
+@keyframes edge-pulse {
+  from {
+    stroke-width: 8px;
+  }
+}
+@keyframes ring-pulse {
+  from {
+    transform: scale(1.25);
+    stroke-width: 8px;
+  }
+}
