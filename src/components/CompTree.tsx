@@ -71,7 +71,7 @@ export function CompTree({ tree, path, onPick, fill = false, className }: Props)
         <svg
           width={fill ? '100%' : w}
           height={fill ? '100%' : h}
-          viewBox={fill ? `0 0 ${w} ${h}` : undefined}
+          viewBox={`0 0 ${w} ${h}`}
           preserveAspectRatio="xMidYMin meet"
           className="mx-auto block select-none"
           role="tree"
@@ -136,10 +136,6 @@ export function CompTree({ tree, path, onPick, fill = false, className }: Props)
           </g>
         </svg>
       </div>
-      <p className="mt-2 text-xs text-muted-foreground">
-        Each dot is a configuration; its children are the choices from there. Green accepts, red
-        halts without accepting, hollow was not explored yet. Click a dot to follow that branch.
-      </p>
     </section>
   )
 }

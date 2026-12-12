@@ -159,6 +159,9 @@ export function TopicPage({ topic, theme, onToggleTheme }: Props) {
       {!wide && topicPanel}
       {machine && frame ? (
         <>
+          <p className="mt-2 text-center text-sm text-muted-foreground">
+            {preset ? preset.summary : machine.name}
+          </p>
           <div className={cn(wide && 'flex min-h-0 flex-1 gap-3')}>
             <StateDiagram
               machine={machine}
@@ -212,11 +215,13 @@ export function TopicPage({ topic, theme, onToggleTheme }: Props) {
             )}
           </div>
           <p id="input-hint" className="mt-1.5 mb-2.5 text-center text-sm text-muted-foreground">
-            {preset ? preset.summary : machine.name}
-            {machine.tapes[0].tracks > 1 && ' · separate tracks with |'}
-            {machine.tapes.length > 1 &&
-              ' · separate tapes with | (otherwise all input goes on tape 1)'}
-            {bad.length > 0 && <span className="text-bad"> · Not in Σ: {bad.join(' ')}</span>}
+            {[
+              machine.tapes[0].tracks > 1 && 'Separate tracks with |',
+              machine.tapes.length > 1 && 'Separate tapes with |',
+            ]
+              .filter(Boolean)
+              .join(' · ')}
+            {bad.length > 0 && <span className="text-bad"> Not in Σ: {bad.join(' ')}</span>}
           </p>
           {asTracks && machine.tapes.length > 1 ? (
             <TrackView machine={machine} config={frame.config} prev={prev} slideMs={motionMs} />
