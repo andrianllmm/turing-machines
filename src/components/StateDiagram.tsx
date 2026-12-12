@@ -123,10 +123,22 @@ interface Props {
   step?: number
   /** How long a taken edge and the entered state stay enlarged, in ms; 0 for no pulse. */
   pulseMs?: number
+  /** Height the drawing is scaled to fit, in px. */
+  maxHeight?: number
+  /** Fill the parent box and scale to fit it entirely; it never scrolls. */
+  fill?: boolean
 }
 
 /** Force-directed state diagram. Drag a state to pin it; double-click to release it. */
-export function StateDiagram({ machine: m, current, last, step = 0, pulseMs = 0 }: Props) {
+export function StateDiagram({
+  machine: m,
+  current,
+  last,
+  step = 0,
+  pulseMs = 0,
+  maxHeight = 440,
+  fill = false,
+}: Props) {
   const edges = useMemo(() => {
     const map = new Map<string, Edge>()
     for (const r of m.rules)
@@ -167,16 +179,21 @@ export function StateDiagram({ machine: m, current, last, step = 0, pulseMs = 0 
   }
   useLayoutEffect(fit, [nodes, m])
   const wrap = useRef<HTMLDivElement>(null)
-  const [width, setWidth] = useState(900)
+  const [box, setBox] = useState({ width: 900, height: 440 })
   useEffect(() => {
     const el = wrap.current
     if (!el) return
-    const ro = new ResizeObserver(([e]) => setWidth(e.contentRect.width))
+    const ro = new ResizeObserver(([e]) =>
+      setBox({ width: e.contentRect.width, height: e.contentRect.height }),
+    )
     ro.observe(el)
     return () => ro.disconnect()
   }, [])
-  // Keep labels readable: shrink to fit only down to 75%, then scroll sideways instead.
-  const scale = Math.max(0.75, Math.min(1.2, width / view.w, 440 / view.h))
+  const scale = fill
+    ? // Fit the box both ways.
+      Math.max(0.2, Math.min(1.2, box.width / view.w, box.height / view.h))
+    : // Fit the width (scrolling sideways only below half size) and, down to 3/4 size, the height.
+      Math.max(0.5, Math.min(1.2, box.width / view.w, Math.max(0.75, maxHeight / view.h)))
 
   useEffect(() => {
     if (!svg.current) return
@@ -216,7 +233,12 @@ export function StateDiagram({ machine: m, current, last, step = 0, pulseMs = 0 
   const isLast = (e: Edge) => !!last && last.rule.from === e.from && last.action.to === e.to
 
   return (
-    <div ref={wrap} className="my-1.5 overflow-x-auto">
+    <div
+      ref={wrap}
+      className={
+        fill ? 'flex min-h-0 min-w-0 flex-1 items-center overflow-hidden' : 'my-1.5 overflow-x-auto'
+      }
+    >
       <svg
         ref={svg}
         className="mx-auto block select-none"
