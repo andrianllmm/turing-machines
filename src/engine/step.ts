@@ -43,7 +43,7 @@ export type Child = {
   config?: Config
   /** Why this move cannot be made. */
   halt?: Halt
-  /** Two heads wrote the same cell; the later head's symbol was kept. */
+  /** Two heads wrote different symbols to one cell; the later head's symbol was kept. */
   conflict?: boolean
 }
 
@@ -69,13 +69,14 @@ export function apply(m: Machine, c: Config, action: Action): Child {
     }
   }
   const tapes = c.tapes.slice()
-  const written = new Set<string>()
+  const written = new Map<string, string>()
   let conflict = false
   m.heads.forEach((h, i) => {
     if (tapes[h.tape] === c.tapes[h.tape]) tapes[h.tape] = new Map(c.tapes[h.tape])
     const id = h.tape + ':' + c.pos[i]
-    if (written.has(id)) conflict = true
-    written.add(id)
+    const sym = action.write[i].join('\u0001')
+    if (written.has(id) && written.get(id) !== sym) conflict = true
+    written.set(id, sym)
     ;(tapes[h.tape] as Map<number, Cell>).set(c.pos[i], action.write[i])
   })
   const pos = c.pos.map(

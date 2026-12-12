@@ -52,7 +52,9 @@ export function Status({ machine: m, frame, status, detail }: Props) {
         {status.halt && detail ? ` · ${detail}` : ''}
       </span>
       {via?.conflict && (
-        <span className="text-bad">Two heads wrote the same cell; the later head won.</span>
+        <span className="text-bad">
+          Two heads wrote different symbols to one cell; the later head won.
+        </span>
       )}
     </div>
   )
