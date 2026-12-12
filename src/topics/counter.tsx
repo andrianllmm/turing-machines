@@ -66,9 +66,9 @@ function Explain() {
           instruction.
         </p>
         <p>
-          The panel at the top runs a program one instruction at a time. Below it, each instruction
-          is a small Turing machine you can step through: a counter machine is a multitape TM in
-          disguise, with one tape per register.
+          The <b>counter program</b> panel below the machine runs a program one instruction at a
+          time. The machine view above shows each instruction as a small Turing machine you can step
+          through: a counter machine is a multitape TM in disguise, with one tape per register.
         </p>
         <ul>
           <li>
@@ -82,7 +82,7 @@ function Explain() {
           </li>
           <li>
             Open as a Turing machine turns the whole program into one multitape machine and opens it
-            in the simulator, where it runs to the same registers.
+            in the machine view above, where it runs to the same registers.
           </li>
         </ul>
         <Note>
@@ -94,19 +94,13 @@ function Explain() {
         <h2>Definition</h2>
         <DefTable
           rows={[
-            ['\\mathrm{CLR}(r)', 'r \\leftarrow 0'],
-            ['\\mathrm{INC}(r)', 'r \\leftarrow r + 1'],
-            ['\\mathrm{DEC}(r)', 'r \\leftarrow r - 1 \\text{ if } r > 0'],
-            ['\\mathrm{CPY}(r_j, r_k)', 'r_j \\leftarrow r_k'],
-            [
-              '\\mathrm{JZ}(r, z)',
-              '\\text{if } r = 0 \\text{: IC} \\leftarrow z \\text{, else IC} \\leftarrow \\text{IC} + 1',
-            ],
-            [
-              '\\mathrm{JE}(r_j, r_k, z)',
-              '\\text{if } r_j = r_k \\text{: IC} \\leftarrow z \\text{, else IC} \\leftarrow \\text{IC} + 1',
-            ],
-            ['\\mathrm{HALT}', '\\text{stop}'],
+            ['\\mathrm{CLR}(r)', 'r ← 0'],
+            ['\\mathrm{INC}(r)', 'r ← r + 1'],
+            ['\\mathrm{DEC}(r)', 'r ← r − 1, if r > 0'],
+            ['\\mathrm{CPY}(r_j, r_k)', 'rⱼ ← rₖ'],
+            ['\\mathrm{JZ}(r, z)', 'if r = 0, IC ← z; else IC ← IC + 1'],
+            ['\\mathrm{JE}(r_j, r_k, z)', 'if rⱼ = rₖ, IC ← z; else IC ← IC + 1'],
+            ['\\mathrm{HALT}', 'stop'],
           ]}
         />
         <h3>Facts</h3>
