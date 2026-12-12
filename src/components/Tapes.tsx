@@ -47,14 +47,17 @@ export function Tapes({ machine: m, config: c, prev }: Props) {
         return (
           <div className="flex items-center gap-3" key={t}>
             {labelW > 0 && (
-              <div className="flex w-16 flex-none flex-col text-right text-[13px] leading-tight text-muted-foreground">
-                {m.tapes.length > 1 ? `Tape ${t + 1}` : 'Tape'}
-                {tape.tracks > 1 &&
+              <div className="flex w-16 flex-none flex-col justify-center py-1.5 text-right text-[13px] leading-tight text-muted-foreground">
+                {tape.tracks > 1 ? (
                   Array.from({ length: tape.tracks }, (_, k) => (
-                    <span key={k} className="text-[11px]">
-                      Track {k + 1}
+                    <span key={k} className="flex min-h-11 flex-col justify-center">
+                      {k === 0 && m.tapes.length > 1 && <span>Tape {t + 1}</span>}
+                      <span className="text-[11px]">Track {k + 1}</span>
                     </span>
-                  ))}
+                  ))
+                ) : (
+                  <span>{m.tapes.length > 1 ? `Tape ${t + 1}` : 'Tape'}</span>
+                )}
               </div>
             )}
             <div className="flex flex-1 justify-center overflow-hidden border-y border-tape py-1.5">
