@@ -1,6 +1,7 @@
 import { LBA_PRESETS } from './lba'
 import { SEMI_PRESETS } from './semi'
 import { STORAGE_PRESETS } from './storage'
+import { SUBROUTINE_PRESETS } from './subroutines'
 import { TM_PRESETS } from './tm'
 import type { Preset } from './types'
 
@@ -9,4 +10,5 @@ export const ALL_PRESETS: Preset[] = [
   ...LBA_PRESETS,
   ...SEMI_PRESETS,
   ...STORAGE_PRESETS,
+  ...SUBROUTINE_PRESETS,
 ]
