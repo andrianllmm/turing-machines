@@ -27,17 +27,19 @@ export function Overview({ theme, onToggleTheme }: { theme: Theme; onToggleTheme
     <>
       <TopBar theme={theme} onToggleTheme={onToggleTheme} />
       <main className="mx-auto max-w-6xl px-4 pt-8 pb-16 sm:px-5">
-        <h1 className="mb-2 text-3xl font-semibold tracking-tight sm:text-4xl">Turing machines</h1>
-        <p className="mb-8 max-w-3xl text-muted-foreground">
-          Every variant changes <b className="text-foreground">how</b> a TM is built, never{' '}
-          <b className="text-foreground">what</b> it accepts: a basic TM simulates each one, so all
-          accept exactly the recursively enumerable languages. The exception is the LBA, which is
-          weaker.
-        </p>
+        <h1 className="mb-8 text-3xl font-semibold tracking-tight sm:text-4xl">Turing machines</h1>
         <div className="grid gap-8">
           {PARTS.map((part) => (
             <section key={part}>
               <h2 className="mb-3 text-xl font-semibold tracking-tight">{part}</h2>
+              {part === 'Variants' && (
+                <p className="-mt-1 mb-4 max-w-3xl text-sm text-muted-foreground">
+                  Every variant changes <b className="text-foreground">how</b> a TM is built, never{' '}
+                  <b className="text-foreground">what</b> it accepts: a basic TM simulates each one,
+                  so all accept exactly the recursively enumerable languages. The exception is the
+                  LBA, which is weaker.
+                </p>
+              )}
               <div className="grid gap-5">
                 {TOPIC_GROUPS.filter((g) => g.part === part).map((g) => (
                   <div key={g.label ?? part}>
