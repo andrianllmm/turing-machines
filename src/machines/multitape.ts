@@ -1,3 +1,4 @@
+import { OPS, type Op } from './bitwise'
 import type { Preset } from './types'
 
 type S = string | number
@@ -196,6 +197,64 @@ ${r('q3', ['=', 'B', 'B', 'B'], 'qf', ['=', 'B', 'B', 'B'], ['S', 'S', 'S', 'S']
 `
 }
 
+/** a op b for a#b as binary strings, right-aligned, as wide as the wider operand. */
+const bitwiseOf = (op: Op) => (w: string) => {
+  const m = /^([01]*)#([01]*)$/.exec(w)
+  if (!m) return null
+  const n = Math.max(m[1].length, m[2].length)
+  const [a, b] = [m[1].padStart(n, '0'), m[2].padStart(n, '0')]
+  return [...a].map((x, i) => op.f(+x, +b[i])).join('')
+}
+
+/** The 3-tape adder with no carry: one state q3 combines the bits right to left. */
+function bitwise3(op: Op): Preset {
+  const ops: string[] = []
+  for (const x of ['0', '1', 'B'])
+    for (const y of ['0', '1', 'B']) {
+      if (x === 'B' && y === 'B') continue
+      ops.push(
+        r(
+          'q3',
+          [x, y, 'B'],
+          'q3',
+          [x, y, op.f(bit(x), bit(y))],
+          [isBit(x) ? 'L' : 'S', isBit(y) ? 'L' : 'S', 'L'],
+        ),
+      )
+    }
+  return {
+    id: `tapes-${op.key}`,
+    problem: op.key,
+    title: `Bitwise ${op.name} (3 tapes)`,
+    summary: `Computes a ${op.name} b from a#b= on tape 1; the result ends on tape 3`,
+    text: `${header(`Bitwise ${op.name} (3 tapes)`, 3, '0 1 # =', '1011#110=')}
+// Tape 1 holds a#b=. Tape 2 gets b, tape 3 gets a ${op.name} b.
+// q0: skip a
+${each(bits, (b) => r('q0', [b, 'B', 'B'], 'q0', [b, 'B', 'B'], ['R', 'S', 'S']))}
+${r('q0', ['#', 'B', 'B'], 'q1', ['#', 'B', 'B'], ['R', 'S', 'S'])}
+// q1: move b and = to tape 2, blanking tape 1
+${each(bits, (b) => r('q1', [b, 'B', 'B'], 'q1', ['B', b, 'B'], ['R', 'R', 'S']))}
+${r('q1', ['=', 'B', 'B'], 'q2', ['B', '=', 'B'], ['L', 'S', 'S'])}
+// q2: walk tape 1 back to #, then put heads 1 and 2 on the last bits
+${r('q2', ['B', '=', 'B'], 'q2', ['B', '=', 'B'], ['L', 'S', 'S'])}
+${r('q2', ['#', '=', 'B'], 'q3', ['#', '=', 'B'], ['L', 'L', 'S'])}
+// q3: write a ${op.name} b right to left onto tape 3. No carry, so one state. A blank
+// counts as 0 and its head stays put, so the operands may have different lengths.
+${ops.join('\n')}
+// Both operands used up
+${r('q3', ['B', 'B', 'B'], 'qf', ['B', 'B', 'B'], ['R', 'R', 'R'])}
+`,
+    samples: [{ input: '1011#110=' }, { input: '1100#1010=' }],
+    test: {
+      alphabet: ['0', '1', '#'],
+      maxLen: 7,
+      toInput: (w) => [w + '='],
+      tape: 2,
+      output: bitwiseOf(op),
+    },
+  }
+}
+
 const count = (w: string, ch: string) => [...w].filter((x) => x === ch).length
 
 export const MULTITAPE_PRESETS: Preset[] = [
@@ -260,6 +319,7 @@ export const MULTITAPE_PRESETS: Preset[] = [
       output: difference,
     },
   },
+  ...OPS.map(bitwise3),
   {
     id: 'tapes-0n1n',
     problem: '0n1n',
