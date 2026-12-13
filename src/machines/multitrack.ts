@@ -23,6 +23,24 @@ function adder(): string {
   return lines.join('\n')
 }
 
+function subtractor(): string {
+  const lines: string[] = []
+  for (const a of [0, 1])
+    for (const b of [0, 1]) lines.push(`δ(q0, [${a}, ${b}, B]) = (q0, [${a}, ${b}, B], SR)`)
+  lines.push('δ(q0, [B, B, B]) = (q1, [B, B, B], SL)')
+  for (const c of [0, 1]) {
+    lines.push(c ? '// q2: subtract with a borrow of 1' : '// q1: subtract with no borrow')
+    for (const a of [0, 1])
+      for (const b of [0, 1]) {
+        const t = a - b - c
+        lines.push(
+          `δ(q${c + 1}, [${a}, ${b}, B]) = (q${t < 0 ? 2 : 1}, [${a}, ${b}, ${t & 1}], SL)`,
+        )
+      }
+  }
+  return lines.join('\n')
+}
+
 export const MULTITRACK_PRESETS: Preset[] = [
   {
     id: 'mt-add',
@@ -55,6 +73,44 @@ ${adder()}
         const [a, b] = split(w)
         if (!a) return ''
         return (BigInt('0b' + a) + BigInt('0b' + b)).toString(2).padStart(a.length, '0')
+      },
+    },
+  },
+  {
+    id: 'mt-sub',
+    problem: 'subtraction',
+    title: 'n-bit subtraction',
+    summary: 'Subtracts track 2 from track 1 into track 3 (equal widths; 0 when track 2 is larger)',
+    text: `name: n-bit subtraction
+model: multitrack
+tracks: 3
+sigma: 0 1
+input: 1011 | 0110
+start: q0
+final: qf
+
+// Each cell is a column [track 1, track 2, track 3].
+// q0: shift right to the column past the operands
+${subtractor()}
+// Both operands used up with no borrow: track 3 holds the difference.
+δ(q1, [B, B, B]) = (qf, [B, B, B], SR)
+// A borrow is left over: track 2 was larger, so q3 overwrites track 3 with 0s.
+δ(q2, [B, B, B]) = (q3, [B, B, B], SR)
+${pairs.map((p) => [0, 1].map((d) => `δ(q3, [${p[0]}, ${p[1]}, ${d}]) = (q3, [${p[0]}, ${p[1]}, 0], SR)`).join('\n')).join('\n')}
+δ(q3, [B, B, B]) = (qf, [B, B, B], SL)
+`,
+    samples: [{ input: '1011 | 0110' }, { input: '0110 | 1011' }, { input: '0 | 0' }],
+    test: {
+      alphabet: pairs,
+      maxLen: 6,
+      toInput: split,
+      tape: 0,
+      track: 2,
+      output: (w) => {
+        const [a, b] = split(w)
+        if (!a) return ''
+        const d = BigInt('0b' + a) - BigInt('0b' + b)
+        return (d > 0n ? d : 0n).toString(2).padStart(a.length, '0')
       },
     },
   },

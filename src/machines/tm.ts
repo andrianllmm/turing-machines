@@ -806,4 +806,67 @@ final: qf
       },
     },
   },
+  {
+    id: 'tm-sub',
+    problem: 'subtraction',
+    title: 'Subtraction',
+    summary:
+      'Subtracts two binary numbers, a-b → a ∸ b over a (0 when b > a): decrement both until b is 0',
+    text: `name: Subtraction
+sigma: 0 1 -
+input: 101-11
+start: q0
+final: qf
+
+// q0 to q3: check the input is a-b with both numbers nonempty, end on b's last bit
+δ(q0, 0) = (q1, 0, R)
+δ(q0, 1) = (q1, 1, R)
+δ(q1, 0) = (q1, 0, R)
+δ(q1, 1) = (q1, 1, R)
+δ(q1, -) = (q2, -, R)
+δ(q2, 0) = (q3, 0, R)
+δ(q2, 1) = (q3, 1, R)
+δ(q3, 0) = (q3, 0, R)
+δ(q3, 1) = (q3, 1, R)
+δ(q3, B) = (q4, B, L)
+// q4: decrement b, from the right: 0 → 1 and borrow left
+δ(q4, 0) = (q4, 1, L)
+// The first 1 pays the borrow: b was not 0
+δ(q4, 1) = (q5, 0, L)
+// q5: walk left to a's last bit
+δ(q5, 0) = (q5, 0, L)
+δ(q5, 1) = (q5, 1, L)
+δ(q5, -) = (q6, -, L)
+// q6: decrement a the same way
+δ(q6, 0) = (q6, 1, L)
+δ(q6, 1) = (q7, 0, R)
+// q7: walk right to b's last bit, next round
+δ(q7, 0) = (q7, 0, R)
+δ(q7, 1) = (q7, 1, R)
+δ(q7, -) = (q7, -, R)
+δ(q7, B) = (q4, B, L)
+// The borrow reached -: b was 0, so a holds the difference. q8 erases - and b
+δ(q4, -) = (q8, B, R)
+δ(q8, 0) = (q8, B, R)
+δ(q8, 1) = (q8, B, R)
+δ(q8, B) = (qf, B, L)
+// The borrow ran off a's left end: a hit 0 before b did, so the answer is 0.
+// q9 turns a's bits (all 1s after the borrow) back into 0s
+δ(q6, B) = (q9, B, R)
+δ(q9, 1) = (q9, 0, R)
+δ(q9, -) = (q8, B, R)
+`,
+    samples: [{ input: '101-11' }, { input: '11-101' }, { input: '1-0' }],
+    test: {
+      alphabet: ['0', '1', '-'],
+      maxLen: 7,
+      maxSteps: 50_000,
+      output: (w) => {
+        const m = /^([01]+)-([01]+)$/.exec(w)
+        if (!m) return null
+        const d = BigInt('0b' + m[1]) - BigInt('0b' + m[2])
+        return toBin(d > 0n ? d : 0n, m[1].length)
+      },
+    },
+  },
 ]
