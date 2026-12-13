@@ -196,10 +196,10 @@ ${r('q1', ['B', 'B'], 'qf', ['B', 'B'], ['S', 'S'])}
     text: `${header('wcw', 2, '0 1 c', '01c01')}
 // q0: copy the first w to tape 2
 ${each(bits, (x) => r('q0', [x, 'B'], 'q0', [x, x], ['R', 'R']))}
-${r('q0', ['c', 'B'], 'q1', ['c', 'B'], ['R', 'L'])}
-// q1: rewind tape 2 to its start; head 1 waits after c
-${each(['0', '1', 'c', 'B'], (y) => each(bits, (x) => r('q1', [y, x], 'q1', [y, x], ['S', 'L'])))}
-${each(['0', '1', 'c', 'B'], (y) => r('q1', [y, 'B'], 'q2', [y, 'B'], ['S', 'R']))}
+${r('q0', ['c', 'B'], 'q1', ['c', 'B'], ['S', 'L'])}
+// q1: rewind tape 2 to its start; head 1 waits on c
+${each(bits, (x) => r('q1', ['c', x], 'q1', ['c', x], ['S', 'L']))}
+${r('q1', ['c', 'B'], 'q2', ['c', 'B'], ['R', 'R'])}
 // q2: compare the second w with the copy
 ${each(bits, (x) => r('q2', [x, x], 'q2', [x, x], ['R', 'R']))}
 ${r('q2', ['B', 'B'], 'qf', ['B', 'B'], ['S', 'S'])}
