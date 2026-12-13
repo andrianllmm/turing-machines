@@ -134,6 +134,7 @@ export const COUNTER_TOPIC: Topic = {
   id: 'counter',
   title: 'Counter machine',
   summary: 'Registers, a program and an IC; each instruction is a TM subroutine.',
+  exampleGroup: 'Instructions',
   presets: ordered(COUNTER_PRESETS),
   blank: BLANK,
   Panel,
