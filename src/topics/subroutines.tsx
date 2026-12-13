@@ -26,6 +26,9 @@ function Explain() {
     <>
       <section>
         <h2>Definition</h2>
+        <p>
+          <b>Changes:</b> a TM can call another TM, like a function. Same power.
+        </p>
         <Tex block>
           {
             '\\delta(q_0, \\varepsilon) = (q_1, M_1(T), S) \\qquad \\delta(q_1, \\varepsilon) = (q_f, M_2(T), S)'
@@ -55,10 +58,12 @@ function Explain() {
             <code>q0_inc</code> … <code>qf_inc</code>. Each has its own colour.
           </li>
           <li>
-            <b>Call</b>: enter its start state with a stay move <Tex>S</Tex>.
+            <b>Call</b> with a stay move: read b, write it back, don&apos;t move:{' '}
+            <Tex>{'\\delta(q_0, b) = (q_{0\\_1s}, b, S)'}</Tex>.
           </li>
           <li>
-            <b>Return</b>: continue from its final state.
+            <b>Return</b> the same way from its final state:{' '}
+            <Tex>{'\\delta(q_{f\\_1s}, b) = (q_{0\\_inc}, b, S)'}</Tex>.
           </li>
           <li>2s complement = 1s complement, then increment.</li>
         </ul>

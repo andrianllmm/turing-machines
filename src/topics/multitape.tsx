@@ -23,6 +23,9 @@ function Explain() {
     <>
       <section>
         <h2>Definition</h2>
+        <p>
+          <b>Changes:</b> k tapes, each with its own head. Same power.
+        </p>
         <Tex block>
           {'\\delta(q, [X_1, \\dots, X_k]) = (p, [Y_1, \\dots, Y_k], [D_1, \\dots, D_k])'}
         </Tex>
@@ -56,6 +59,16 @@ function Explain() {
           <li>Input on tape 1; the others start blank.</li>
           <li>Extra tapes are scratch: a counter, a copy, or the result.</li>
         </ul>
+        <h3>Rule shapes (2 tapes)</h3>
+        <DefTable
+          rows={[
+            ['\\text{Copy / push}', '[a, B] → [a, a], [R, R]'],
+            ['\\text{Pop}', '[1, 0] → [1, 0], [R, L]'],
+            ['\\text{Rewind tape 2}', '[c, a] → [c, a], [S, L]'],
+            ['\\text{Compare}', '[a, a] → [a, a], [R, R] (same way) or [R, L] (reversed)'],
+            ['\\text{Output}', 'read one tape, write another'],
+          ]}
+        />
         <Note>
           <i>As one tape with 2k tracks</i> shows the one-tape simulation: one track per tape, plus
           one marking its head.
