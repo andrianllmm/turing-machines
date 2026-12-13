@@ -1,5 +1,7 @@
+import { ArrowRight } from 'lucide-react'
 import { Link } from 'react-router'
 import { Prose } from '@/components/Prose'
+import { TapeHero } from '@/components/TapeHero'
 import { TopBar } from '@/components/TopBar'
 import type { Theme } from '@/lib/theme'
 import { TOPIC_GROUPS } from '@/topics'
@@ -27,7 +29,21 @@ export function Overview({ theme, onToggleTheme }: { theme: Theme; onToggleTheme
     <>
       <TopBar theme={theme} onToggleTheme={onToggleTheme} />
       <main className="mx-auto max-w-6xl px-4 pt-8 pb-16 sm:px-5">
-        <h1 className="mb-8 text-3xl font-semibold tracking-tight sm:text-4xl">Turing machines</h1>
+        <h1 className="sr-only">Turing machines</h1>
+        <section className="mb-10 flex flex-col items-center gap-5 text-center">
+          <TapeHero />
+          <p className="max-w-xl text-muted-foreground">
+            A head, a tape and a table of rules. Write a machine, then step through it one rule at a
+            time.
+          </p>
+          <Link
+            to="/tm"
+            className="group inline-flex items-center gap-1.5 rounded-full bg-foreground px-4 py-1.5 text-sm font-medium text-background transition-opacity hover:opacity-85"
+          >
+            Start with the basic TM
+            <ArrowRight className="size-4 transition-transform group-hover:translate-x-0.5" />
+          </Link>
+        </section>
         <div className="grid gap-8">
           {PARTS.map((part) => (
             <section key={part}>
