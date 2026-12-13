@@ -23,6 +23,9 @@ function Explain() {
     <>
       <section>
         <h2>Definition</h2>
+        <p>
+          <b>Changes:</b> k heads on one tape, moving independently. Same power.
+        </p>
         <Tex block>
           {'\\delta(q, [X_1, \\dots, X_k]) = (p, [Y_1, \\dots, Y_k], [D_1, \\dots, D_k])'}
         </Tex>

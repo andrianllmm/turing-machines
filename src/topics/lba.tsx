@@ -22,6 +22,10 @@ function Explain() {
     <>
       <section>
         <h2>Definition</h2>
+        <p>
+          <b>Changes:</b> the tape is fenced in by end markers. <b>Weaker:</b> only the
+          context-sensitive languages.
+        </p>
         <Tex block>{'M = (Q, \\Sigma, \\Gamma, \\delta, q_0, M_L, M_R, F)'}</Tex>
         <DefTable
           rows={[
@@ -38,6 +42,48 @@ function Explain() {
           <li>Always decidable: finitely many configurations, so loops can be detected.</li>
           <li>Deterministic vs nondeterministic LBAs: still an open question.</li>
         </ul>
+        <h3>LBA vs TM</h3>
+        <table>
+          <thead>
+            <tr>
+              <th></th>
+              <th>LBA</th>
+              <th>TM</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>Tuple</td>
+              <td>8</td>
+              <td>7</td>
+            </tr>
+            <tr>
+              <td>Tape</td>
+              <td>
+                between <Tex>{'M_L'}</Tex> and <Tex>{'M_R'}</Tex>
+              </td>
+              <td>infinite both ways</td>
+            </tr>
+            <tr>
+              <td>End of input</td>
+              <td>
+                reads <Tex>{'M_R'}</Tex>
+              </td>
+              <td>
+                reads <Tex>B</Tex>
+              </td>
+            </tr>
+            <tr>
+              <td>Languages</td>
+              <td>context-sensitive</td>
+              <td>RE</td>
+            </tr>
+          </tbody>
+        </table>
+        <p>
+          <b>Converting:</b> an LBA becomes a TM by replacing <Tex>{'M_R'}</Tex> with <Tex>B</Tex>{' '}
+          in its rules.
+        </p>
       </section>
       <section>
         <h2>How it works</h2>

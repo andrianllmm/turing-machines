@@ -23,6 +23,9 @@ function Explain() {
     <>
       <section>
         <h2>Definition</h2>
+        <p>
+          <b>Changes:</b> each cell holds k tracks; one head covers the whole column. Same power.
+        </p>
         <Tex block>{'\\delta(q, [X_1, \\dots, X_k]) = (p, [Y_1, \\dots, Y_k], D)'}</Tex>
         <DefTable
           rows={[

@@ -27,6 +27,9 @@ function Explain() {
     <>
       <section>
         <h2>Definition</h2>
+        <p>
+          <b>Changes:</b> the state carries finite data while the head moves. Same power.
+        </p>
         <Tex block>{'Q = \\{\\,[q, a] \\mid q \\in Q_0,\\ a \\in \\Gamma\\,\\}'}</Tex>
         <DefTable
           rows={[
