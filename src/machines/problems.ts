@@ -30,6 +30,8 @@ export const PROBLEMS = [
   { key: 'twos-complement', title: '2s complement', group: 'Binary operations' },
   { key: 'shift-left', title: 'Shift left', group: 'Binary operations' },
   { key: 'shift-right', title: 'Shift right', group: 'Binary operations' },
+  { key: 'rotate-left', title: 'Rotate left', group: 'Binary operations' },
+  { key: 'rotate-right', title: 'Rotate right', group: 'Binary operations' },
   { key: 'reverse', title: 'Reverse', group: 'Binary operations' },
   { key: 'addition', title: 'Addition', group: 'Binary operations' },
   { key: 'subtraction', title: 'Subtraction', group: 'Binary operations' },

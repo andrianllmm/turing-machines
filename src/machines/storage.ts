@@ -86,6 +86,54 @@ ${forAll(ab, 'δ([q1, a], B) = (qf, B, L)')}
     },
   },
   {
+    id: 'storage-rotate-left',
+    problem: 'rotate-left',
+    title: 'Rotate left',
+    summary: 'Moves the leftmost bit to the right end (w = a·v → v·a, same width)',
+    text: `name: Rotate left
+sigma: 0 1
+input: 1011
+start: q0
+final: qf
+
+// q0: blank the leftmost bit a and store it: [q1, a]
+${forAll(ab, 'δ(q0, a) = ([q1, a], B, R)')}
+// [q1, a]: carry a to the right end and write it on the first blank
+${forAll(ax, 'δ([q1, a], x) = ([q1, a], x, R)')}
+${forAll(ab, 'δ([q1, a], B) = (qf, a, S)')}
+`,
+    samples: [{ input: '1011' }, { input: '1100' }, { input: '1' }],
+    test: { alphabet: bits, minLen: 1, maxLen: 10, output: (w) => w.slice(1) + w[0] },
+  },
+  {
+    id: 'storage-rotate-right',
+    problem: 'rotate-right',
+    title: 'Rotate right',
+    summary: 'Moves the rightmost bit to the left end (w = v·a → a·v, same width)',
+    text: `name: Rotate right
+sigma: 0 1
+input: 1011
+start: q0
+final: qf
+
+// q0: walk to the rightmost bit
+${forAll({ x: bits }, 'δ(q0, x) = (q0, x, R)')}
+δ(q0, B) = (q1, B, L)
+// q1: blank the rightmost bit a and store it: [q2, a]
+${forAll(ab, 'δ(q1, a) = ([q2, a], B, L)')}
+// [q2, a]: carry a to the left end and write it on the first blank
+${forAll(ax, 'δ([q2, a], x) = ([q2, a], x, L)')}
+${forAll(ab, 'δ([q2, a], B) = (qf, a, S)')}
+`,
+    samples: [{ input: '1011' }, { input: '1100' }, { input: '1' }],
+    test: {
+      alphabet: bits,
+      minLen: 1,
+      maxLen: 10,
+      output: (w) => w.slice(-1) + w.slice(0, -1),
+    },
+  },
+  {
     id: 'storage-wcw',
     problem: 'wcw',
     title: 'wcw',
