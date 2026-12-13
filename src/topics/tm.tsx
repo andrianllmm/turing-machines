@@ -1,7 +1,7 @@
 import { ordered } from '@/machines/problems'
 import { Tex } from '@/components/Tex'
 import { TM_PRESETS } from '@/machines/tm'
-import { DefTable, MakeYourOwn, Note, Tips } from './common'
+import { DefTable, MakeYourOwn, Tips } from './common'
 import type { Topic } from './types'
 
 const BLANK = `name: My machine
@@ -45,32 +45,76 @@ function Explain() {
         </ul>
       </section>
       <section>
-        <h2>How it works</h2>
+        <h2>Running a TM</h2>
         <ul>
+          <li>
+            The input starts on the tape, the head on its <b>first symbol</b>, in <Tex>{'q_0'}</Tex>
+            . Every other cell is blank, <Tex>B</Tex>.
+          </li>
+          <li>
+            Each step applies <Tex>{'\\delta(q, X) = (p, Y, D)'}</Tex>: write <Tex>Y</Tex>, move{' '}
+            <Tex>D</Tex>, go to <Tex>p</Tex>.
+          </li>
           <li>
             Circles are <b>states</b>; the current one has a yellow ring. Squares are <b>cells</b>;
             the yellow box is the <b>head</b>.
           </li>
-          <li>
-            Each step applies <Tex>{'\\delta(q, X) = (p, Y, D)'}</Tex>: write <Tex>Y</Tex>, move{' '}
-            <Tex>D</Tex> (<Tex>L</Tex> or <Tex>R</Tex>), go to <Tex>p</Tex>.
-          </li>
-          <li>
-            The input starts under the head; every other cell is blank, <Tex>B</Tex>.
-          </li>
-          <li>
-            <b>Accept</b>: enter a final state. <b>Reject</b>: no rule applies. It may also run
-            forever.
-          </li>
         </ul>
-        <h3>Designing one</h3>
+        <DefTable
+          rows={[
+            ['\\text{Accept}', 'enter a final state'],
+            ['\\text{Reject}', 'no move for (state, symbol): missing rules reject'],
+            ['\\text{Loop}', 'run forever; why TMs accept RE, not only decidable, languages'],
+          ]}
+        />
+        <h3>Instantaneous description</h3>
+        <p>
+          The tape with the state just before the scanned cell: <code>XXq10Y1</code> is state{' '}
+          <Tex>{'q_1'}</Tex> on the 0. A move is written ID ⊢ ID.
+        </p>
+      </section>
+      <section>
+        <h2>Designing a TM</h2>
         <ol>
-          <li>Mark a symbol (a → X).</li>
-          <li>Find its partner and mark it.</li>
-          <li>Walk back and repeat.</li>
-          <li>Nothing left to mark: check only marks remain.</li>
+          <li>
+            <b>Pick the marks</b>: one per kind of symbol crossed off (0 → X, 1 → Y).
+          </li>
+          <li>
+            <b>Give each state one job</b>, written first: “q1: find the leftmost 1”.
+          </li>
+          <li>
+            <b>Write the moves</b>. A walking state skips every symbol it may pass, marks included.
+          </li>
+          <li>
+            <b>End check</b>: nothing left to mark, sweep the marks and accept on <Tex>B</Tex>.
+          </li>
+          <li>
+            <b>Trace</b> one good and one bad string.
+          </li>
         </ol>
-        <Note>Give step 4 its own state. Otherwise aⁿbⁿcⁿ accepts abcabc.</Note>
+        <h3>Patterns</h3>
+        <DefTable
+          rows={[
+            ['\\text{Mark}', 'δ(q0, 0) = (q1, X, R)'],
+            ['\\text{Skip}', 'δ(q1, a) = (q1, a, R) for each a it may pass'],
+            ['\\text{Return}', 'walk L to the last mark (or B), then step R'],
+            ['\\text{Sweep}', 'over the marks, accept on B'],
+            ['\\text{Remember}', 'one state per value, or [q, a]'],
+            ['\\text{Carry}', 'walk to the right end, then go L flipping bits'],
+          ]}
+        />
+        <h3>Common mistakes</h3>
+        <ul>
+          <li>A walking state with no skip rule for a mark it made.</li>
+          <li>
+            No final sweep: <Tex>q_0</Tex> accepting on <Tex>B</Tex> lets aⁿbⁿcⁿ accept abcabc.
+          </li>
+          <li>Not turning back (L) after the last mark of a round.</li>
+          <li>
+            Is ε in the language? Only then add <Tex>{'\\delta(q_0, B) = (q_f, \\dots)'}</Tex>.
+          </li>
+          <li>Two rules for the same (state, symbol) make the machine nondeterministic.</li>
+        </ul>
       </section>
       <MakeYourOwn
         header={'name: My machine\nsigma: 0 1\ninput: 0110\nstart: q0\nfinal: qf'}
