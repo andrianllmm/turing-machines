@@ -30,7 +30,9 @@ import {
   SelectValue,
 } from '@/components/ui/select'
 import type { Entry } from '@/lib/documents'
+import { problemGroup } from '@/machines/problems'
 import type { Theme } from '@/lib/theme'
+import { TOPIC_GROUPS } from '@/topics'
 import type { Topic } from '@/topics/types'
 
 export interface DocActions {
@@ -48,7 +50,6 @@ export interface DocActions {
 }
 
 interface Props {
-  topics: Topic[]
   topic?: Topic
   theme: Theme
   onToggleTheme: () => void
@@ -68,12 +69,21 @@ function GitHub() {
   )
 }
 
-export function TopBar({ topics, topic, theme, onToggleTheme, docs }: Props) {
+export function TopBar({ topic, theme, onToggleTheme, docs }: Props) {
   const navigate = useNavigate()
   const file = useRef<HTMLInputElement>(null)
   const [ask, setAsk] = useState<Ask>(null)
   const [name, setName] = useState('')
   const examples = docs?.entries.filter((e) => e.kind === 'example') ?? []
+  const groupOf = (e: Entry) => {
+    if (topic?.exampleGroup) return topic.exampleGroup
+    const p = topic?.presets.find((x) => x.id === e.id)
+    return p ? problemGroup(p.problem) : 'Examples'
+  }
+  const exampleGroups = [...new Set(examples.map(groupOf))].map((g) => ({
+    label: g,
+    entries: examples.filter((e) => groupOf(e) === g),
+  }))
   const mine = docs?.entries.filter((e) => e.kind === 'mine') ?? []
   const sel = docs?.selected
 
@@ -98,10 +108,18 @@ export function TopBar({ topics, topic, theme, onToggleTheme, docs }: Props) {
             <SelectValue placeholder="Choose a model…" />
           </SelectTrigger>
           <SelectContent>
-            {topics.map((t) => (
-              <SelectItem key={t.id} value={t.id}>
-                {t.title}
-              </SelectItem>
+            {TOPIC_GROUPS.map((g, i) => (
+              <SelectGroup key={g.part + (g.label ?? '')}>
+                {TOPIC_GROUPS[i - 1]?.part !== g.part && (
+                  <SelectLabel className="font-semibold text-foreground">{g.part}</SelectLabel>
+                )}
+                {g.label && <SelectLabel className="pl-4">{g.label}</SelectLabel>}
+                {g.topics.map((t) => (
+                  <SelectItem key={t.id} value={t.id}>
+                    {t.title}
+                  </SelectItem>
+                ))}
+              </SelectGroup>
             ))}
           </SelectContent>
         </Select>
@@ -112,15 +130,17 @@ export function TopBar({ topics, topic, theme, onToggleTheme, docs }: Props) {
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
-                <SelectGroup>
-                  <SelectLabel>Examples</SelectLabel>
-                  {examples.map((e) => (
-                    <SelectItem key={e.id} value={e.id}>
-                      {e.name}
-                      {e.edited && <span className="text-muted-foreground">(edited)</span>}
-                    </SelectItem>
-                  ))}
-                </SelectGroup>
+                {exampleGroups.map((g) => (
+                  <SelectGroup key={g.label}>
+                    <SelectLabel>{g.label}</SelectLabel>
+                    {g.entries.map((e) => (
+                      <SelectItem key={e.id} value={e.id}>
+                        {e.name}
+                        {e.edited && <span className="text-muted-foreground">(edited)</span>}
+                      </SelectItem>
+                    ))}
+                  </SelectGroup>
+                ))}
                 {mine.length > 0 && (
                   <SelectGroup>
                     <SelectLabel>Mine</SelectLabel>

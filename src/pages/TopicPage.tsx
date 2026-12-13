@@ -291,7 +291,6 @@ export function TopicPage({ topic, theme, onToggleTheme }: Props) {
 
   const topBar = (
     <TopBar
-      topics={TOPICS}
       topic={topic}
       theme={theme}
       onToggleTheme={onToggleTheme}
