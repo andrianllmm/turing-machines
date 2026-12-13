@@ -22,6 +22,9 @@ function Explain() {
     <>
       <section>
         <h2>Definition</h2>
+        <p>
+          <b>Changes:</b> no cells left of the start. Same power as a two-way tape.
+        </p>
         <Tex block>{'M = (Q, \\Sigma, \\Gamma, \\delta, q_0, B, F)'}</Tex>
         <DefTable
           rows={[
@@ -48,6 +51,11 @@ function Explain() {
             one-pass version never looks left.
           </li>
         </ul>
+        <p>
+          <b>Rule of thumb:</b> a machine that never moves left of its first cell runs unchanged
+          (0ⁿ1ⁿ, palindromes). One that writes left of the input (shift right, increment&apos;s
+          overflow) must be redesigned.
+        </p>
         <Note>Need to find the start? Mark the first cell, as increment does with a and b.</Note>
       </section>
       <MakeYourOwn

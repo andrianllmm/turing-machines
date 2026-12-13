@@ -23,6 +23,9 @@ function Explain() {
     <>
       <section>
         <h2>Definition</h2>
+        <p>
+          <b>Changes:</b> several moves for the same state and symbol. Same power.
+        </p>
         <Tex block>{'\\delta(q, X) = \\{(p_1, Y_1, D_1), \\dots, (p_k, Y_k, D_k)\\}'}</Tex>
         <DefTable
           rows={[
@@ -52,6 +55,10 @@ function Explain() {
           </li>
           <li>The tape follows one branch. Click a dot to follow another.</li>
         </ul>
+        <p>
+          <b>Design trick:</b> <b>guess</b> what you can&apos;t know yet (where the middle is, which
+          1 is the last), then <b>check</b> the guess deterministically.
+        </p>
         <h3>The tree</h3>
         <DefTable
           rows={[
