@@ -103,6 +103,99 @@ ${r('[q2, 1]', ['=', 'B', 'B', 'B'], 'qf', ['=', 'B', 'B', 1], ['S', 'S', 'S', '
 `
 }
 
+/** a ∸ b (0 when b > a) for a-b as binary strings, as wide as the wider operand. */
+function difference(w: string): string | null {
+  const m = /^([01]*)-([01]*)$/.exec(w)
+  if (!m) return null
+  const n = Math.max(m[1].length, m[2].length)
+  if (!n) return ''
+  const d = BigInt('0b' + (m[1] || '0')) - BigInt('0b' + (m[2] || '0'))
+  return (d > 0n ? d : 0n).toString(2).padStart(n, '0')
+}
+
+/** The digit and borrow of x - y - borrow. */
+const sub = (x: S, y: S, c: number) => {
+  const t = bit(x) - bit(y) - c
+  return { digit: t & 1, borrow: t < 0 ? 1 : 0 }
+}
+
+function sub3(): string {
+  const subs: string[] = []
+  for (const c of [0, 1])
+    for (const x of ['0', '1', 'B'])
+      for (const y of ['0', '1', 'B']) {
+        if (x === 'B' && y === 'B') continue
+        const { digit, borrow } = sub(x, y, c)
+        subs.push(
+          r(
+            `q${3 + c}`,
+            [x, y, 'B'],
+            `q${3 + borrow}`,
+            [x, y, digit],
+            [isBit(x) ? 'L' : 'S', isBit(y) ? 'L' : 'S', 'L'],
+          ),
+        )
+      }
+  return `${header('Subtraction (3 tapes)', 3, '0 1 - =', '1011-110=')}
+// Tape 1 holds a-b=. Tape 2 gets b, tape 3 gets a ∸ b (0 when b > a).
+// q0: skip a
+${each(bits, (b) => r('q0', [b, 'B', 'B'], 'q0', [b, 'B', 'B'], ['R', 'S', 'S']))}
+${r('q0', ['-', 'B', 'B'], 'q1', ['-', 'B', 'B'], ['R', 'S', 'S'])}
+// q1: move b and = to tape 2, blanking tape 1
+${each(bits, (b) => r('q1', [b, 'B', 'B'], 'q1', ['B', b, 'B'], ['R', 'R', 'S']))}
+${r('q1', ['=', 'B', 'B'], 'q2', ['B', '=', 'B'], ['L', 'S', 'S'])}
+// q2: walk tape 1 back to -, then put heads 1 and 2 on the last bits
+${r('q2', ['B', '=', 'B'], 'q2', ['B', '=', 'B'], ['L', 'S', 'S'])}
+${r('q2', ['-', '=', 'B'], 'q3', ['-', '=', 'B'], ['L', 'L', 'S'])}
+// q3 subtracts with no borrow, q4 with a borrow. A blank counts as 0 and its head
+// stays put, so the operands may have different lengths.
+${subs.join('\n')}
+// Both operands used up with no borrow: tape 3 holds a - b
+${r('q3', ['B', 'B', 'B'], 'qf', ['B', 'B', 'B'], ['R', 'R', 'R'])}
+// A borrow is left over: b > a, so q5 overwrites the difference with 0s
+${r('q4', ['B', 'B', 'B'], 'q5', ['B', 'B', 'B'], ['S', 'S', 'R'])}
+${each(bits, (b) => r('q5', ['B', 'B', b], 'q5', ['B', 'B', 0], ['S', 'S', 'R']))}
+${r('q5', ['B', 'B', 'B'], 'qf', ['B', 'B', 'B'], ['S', 'S', 'S'])}
+`
+}
+
+function sub4(): string {
+  const subs: string[] = []
+  for (const c of [0, 1])
+    for (const x of ['0', '1', 'B'])
+      for (const y of ['0', '1', 'B']) {
+        if (x === 'B' && y === 'B') continue
+        const { digit, borrow } = sub(x, y, c)
+        subs.push(
+          r(
+            `[q2, ${c}]`,
+            ['=', x, y, 'B'],
+            `[q2, ${borrow}]`,
+            ['=', x, y, digit],
+            ['S', isBit(x) ? 'L' : 'S', isBit(y) ? 'L' : 'S', 'L'],
+          ),
+        )
+      }
+  return `${header('Subtraction, borrow in the state (4 tapes)', 4, '0 1 - =', '1011-110=')}
+// Tape 1 holds a-b=. a goes to tape 2, b to tape 3, a ∸ b to tape 4 (0 when b > a).
+// q0: copy a to tape 2
+${each(bits, (b) => r('q0', [b, 'B', 'B', 'B'], 'q0', [b, b, 'B', 'B'], ['R', 'R', 'S', 'S']))}
+${r('q0', ['-', 'B', 'B', 'B'], 'q1', ['-', 'B', 'B', 'B'], ['R', 'S', 'S', 'S'])}
+// q1: copy b to tape 3, then step onto both last bits
+${each(bits, (b) => r('q1', [b, 'B', 'B', 'B'], 'q1', [b, 'B', b, 'B'], ['R', 'S', 'R', 'S']))}
+${r('q1', ['=', 'B', 'B', 'B'], '[q2, 0]', ['=', 'B', 'B', 'B'], ['S', 'L', 'L', 'S'])}
+// [q2, c]: subtract, with the borrow c stored in the state. Tape 1 stays on =.
+// A blank counts as 0 and its head stays put.
+${subs.join('\n')}
+// Both operands used up with no borrow: tape 4 holds a - b
+${r('[q2, 0]', ['=', 'B', 'B', 'B'], 'qf', ['=', 'B', 'B', 'B'], ['R', 'R', 'R', 'R'])}
+// A borrow is left over: b > a, so q3 overwrites the difference with 0s
+${r('[q2, 1]', ['=', 'B', 'B', 'B'], 'q3', ['=', 'B', 'B', 'B'], ['S', 'S', 'S', 'R'])}
+${each(bits, (b) => r('q3', ['=', 'B', 'B', b], 'q3', ['=', 'B', 'B', 0], ['S', 'S', 'S', 'R']))}
+${r('q3', ['=', 'B', 'B', 'B'], 'qf', ['=', 'B', 'B', 'B'], ['S', 'S', 'S', 'S'])}
+`
+}
+
 const count = (w: string, ch: string) => [...w].filter((x) => x === ch).length
 
 export const MULTITAPE_PRESETS: Preset[] = [
@@ -134,6 +227,37 @@ export const MULTITAPE_PRESETS: Preset[] = [
       toInput: (w) => [w + '='],
       tape: 3,
       output: sum,
+    },
+  },
+  {
+    id: 'tapes-sub3',
+    problem: 'subtraction',
+    title: 'Subtraction (3 tapes)',
+    summary: 'Computes a ∸ b (0 when b > a) from a-b= on tape 1; the difference ends on tape 3',
+    text: sub3(),
+    samples: [{ input: '1011-110=' }, { input: '110-1011=' }, { input: '1-1=' }],
+    test: {
+      alphabet: ['0', '1', '-'],
+      maxLen: 7,
+      toInput: (w) => [w + '='],
+      tape: 2,
+      output: difference,
+    },
+  },
+  {
+    id: 'tapes-sub4',
+    problem: 'subtraction',
+    title: 'Subtraction, borrow in the state (4 tapes)',
+    summary:
+      'The same difference with a and b copied to their own tapes and the borrow in the state',
+    text: sub4(),
+    samples: [{ input: '1011-110=' }, { input: '10-11=' }],
+    test: {
+      alphabet: ['0', '1', '-'],
+      maxLen: 7,
+      toInput: (w) => [w + '='],
+      tape: 3,
+      output: difference,
     },
   },
   {
