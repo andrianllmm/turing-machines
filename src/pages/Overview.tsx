@@ -33,8 +33,9 @@ export function Overview({ theme, onToggleTheme }: { theme: Theme; onToggleTheme
         <section className="mb-10 flex flex-col items-center gap-5 text-center">
           <TapeHero />
           <p className="max-w-xl text-muted-foreground">
-            A head, a tape and a table of rules. Write a machine, then step through it one rule at a
-            time.
+            A head, a tape and a table of rules.
+            <br />
+            Write a machine, then step through it one rule at a time.
           </p>
           <Link
             to="/tm"
