@@ -35,6 +35,9 @@ export const PROBLEMS = [
   { key: 'reverse', title: 'Reverse', group: 'Binary operations' },
   { key: 'addition', title: 'Addition', group: 'Binary operations' },
   { key: 'subtraction', title: 'Subtraction', group: 'Binary operations' },
+  { key: 'xor', title: 'Bitwise XOR', group: 'Binary operations' },
+  { key: 'and', title: 'Bitwise AND', group: 'Binary operations' },
+  { key: 'or', title: 'Bitwise OR', group: 'Binary operations' },
   // Counter machine instructions (INC and DEC are increment and decrement)
   { key: 'clear', title: 'CLR', group: 'Instructions' },
   { key: 'copy', title: 'CPY', group: 'Instructions' },

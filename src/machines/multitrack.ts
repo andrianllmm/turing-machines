@@ -1,3 +1,4 @@
+import { OPS, type Op } from './bitwise'
 import type { Preset } from './types'
 
 const pairs = ['00', '01', '10', '11']
@@ -39,6 +40,47 @@ function subtractor(): string {
       }
   }
   return lines.join('\n')
+}
+
+/** One pass left to right: each column [a, b, B] becomes [a, b, a op b]. No carry, so one state. */
+function bitwise(op: Op): Preset {
+  const lines: string[] = []
+  for (const a of [0, 1])
+    for (const b of [0, 1])
+      lines.push(`δ(q0, [${a}, ${b}, B]) = (q0, [${a}, ${b}, ${op.f(a, b)}], SR)`)
+  return {
+    id: `mt-${op.key}`,
+    problem: op.key,
+    title: `Bitwise ${op.name}`,
+    summary: `Track 3 ← track 1 ${op.name} track 2, bit by bit (equal widths)`,
+    text: `name: Bitwise ${op.name}
+model: multitrack
+tracks: 3
+sigma: 0 1
+input: 1011 | 0110
+start: q0
+final: qf
+
+// Each cell is a column [track 1, track 2, track 3]. Bits do not affect their neighbors
+// (no carry), so one left-to-right pass is enough.
+// q0: write track 1 ${op.name} track 2 on track 3
+${lines.join('\n')}
+// Past the operands
+δ(q0, [B, B, B]) = (qf, [B, B, B], SL)
+`,
+    samples: [{ input: '1011 | 0110' }, { input: '1100 | 1010' }],
+    test: {
+      alphabet: pairs,
+      maxLen: 6,
+      toInput: split,
+      tape: 0,
+      track: 2,
+      output: (w) => {
+        const [a, b] = split(w)
+        return [...a].map((x, i) => op.f(+x, +b[i])).join('')
+      },
+    },
+  }
 }
 
 export const MULTITRACK_PRESETS: Preset[] = [
@@ -114,6 +156,7 @@ ${pairs.map((p) => [0, 1].map((d) => `δ(q3, [${p[0]}, ${p[1]}, ${d}]) = (q3, [$
       },
     },
   },
+  ...OPS.map(bitwise),
   {
     id: 'mt-equal',
     problem: 'equal-tracks',
