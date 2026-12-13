@@ -228,45 +228,35 @@ start: q0
 final: qf
 
 // Phase 1 pairs the 0 groups (X with Y), phase 2 pairs the 1 groups (U with V).
-// q0: mark the leftmost 0 as X
+// q0: mark the leftmost 0 as X or the leftmost 1 as U; a Y means all paired
 δ(q0, 0) = (q1, X, R)
+δ(q0, 1) = (q3, U, R)
+δ(q0, Y) = (q5, Y, R)
 // q1: skip the rest of the first 0 group
 δ(q1, 0) = (q1, 0, R)
 δ(q1, 1) = (q2, 1, R)
-// q2: skip the first 1 group, mark the next 0 as Y
+// q2: skip the 1s and Ys, mark the next 0 as Y
 δ(q2, 1) = (q2, 1, R)
-δ(q2, 0) = (q3, Y, L)
-// q8: past some Ys already, only more Ys may come before the next 0
-δ(q2, Y) = (q8, Y, R)
-δ(q8, Y) = (q8, Y, R)
-δ(q8, 0) = (q3, Y, L)
-// q3: walk back to the last X
-δ(q3, Y) = (q3, Y, L)
-δ(q3, 1) = (q3, 1, L)
-δ(q3, 0) = (q3, 0, L)
-δ(q3, X) = (q0, X, R)
-// q0: first 0 group done, mark the leftmost 1 as U
-δ(q0, 1) = (q4, U, R)
-// q4: skip the rest of the first 1 group
-δ(q4, 1) = (q4, 1, R)
-δ(q4, Y) = (q5, Y, R)
-// q5: skip the Ys, mark the next 1 as V
-δ(q5, Y) = (q5, Y, R)
-δ(q5, 1) = (q6, V, L)
-// q9: past some Vs already, only more Vs may come before the next 1
-δ(q5, V) = (q9, V, R)
-δ(q9, V) = (q9, V, R)
-δ(q9, 1) = (q6, V, L)
-// q6: walk back to the last U
+δ(q2, Y) = (q2, Y, R)
+δ(q2, 0) = (q4, Y, L)
+// q3: run right to the end of the tape
+δ(q3, 1) = (q3, 1, R)
+δ(q3, Y) = (q3, Y, R)
+δ(q3, V) = (q3, V, R)
+δ(q3, B) = (q6, B, L)
+// q6: skip the Vs at the end, mark the last unmarked 1 as V
 δ(q6, V) = (q6, V, L)
-δ(q6, Y) = (q6, Y, L)
-δ(q6, 1) = (q6, 1, L)
-δ(q6, U) = (q0, U, R)
-// Both groups paired: q7 checks that only Y and V remain
-δ(q0, Y) = (q7, Y, R)
-δ(q7, Y) = (q7, Y, R)
-δ(q7, V) = (q7, V, R)
-δ(q7, B) = (qf, B, L)
+δ(q6, 1) = (q4, V, L)
+// q4: walk back to the last X or U
+δ(q4, 0) = (q4, 0, L)
+δ(q4, 1) = (q4, 1, L)
+δ(q4, Y) = (q4, Y, L)
+δ(q4, X) = (q0, X, R)
+δ(q4, U) = (q0, U, R)
+// q5: both groups paired, only Ys and Vs may remain
+δ(q5, Y) = (q5, Y, R)
+δ(q5, V) = (q5, V, R)
+δ(q5, B) = (qf, B, S)
 `,
     samples: [
       { input: '0101', expect: 'accept' },
